@@ -8,18 +8,18 @@ Aplicación Android Oficial de **A Import Cargo** para **Repartidores de Zona**,
 
 ---
 
-### 📲 Descargar e Instalar la Aplicación APK
+### 📲 Descarga Directa e Inmediata del APK (Sin Interfaz de GitHub)
 
-* **Enlace de Descarga Directa e Inmediata del APK**:  
-  👉 **[Descargar AImportCargoApp_v1.0.0.apk](https://raw.githubusercontent.com/Jorge-br-16/ProyectoExperiencia/main/apk/AImportCargoApp_v1.0.0.apk)**
+* **Enlace de Descarga Directa e Inmediata**:  
+  👉 **[AImportCargoApp_v1.0.0.apk](https://raw.githubusercontent.com/Jorge-br-16/ProyectoExperiencia/main/apk/AImportCargoApp_v1.0.0.apk)**
 
 ---
 
-### 📱 Código QR de Descarga Directa e Inmediata del APK
+### 📱 Código QR Exclusivo para Descargar el APK (Sin Ver Repositorio Ni Código)
 
-Apunta la cámara de cualquier teléfono celular (Android / iOS) al siguiente código QR para **descargar directamente el instalable `AImportCargoApp_v1.0.0.apk`** sin pasar por repositorios ni carpetas de código:
+Apunta la cámara de cualquier teléfono celular al siguiente código QR para **descargar directamente el instalable `AImportCargoApp_v1.0.0.apk` en tu celular** sin pasar por ninguna página de GitHub:
 
-![Código QR para Descargar APK Directo](https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=https%3A%2F%2Fraw.githubusercontent.com%2FJorge-br-16%2FProyectoExperiencia%2Fmain%2Fapk%2FAImportCargoApp_v1.0.0.apk)
+![Código QR Descarga Directa APK](https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fraw.githubusercontent.com%2FJorge-br-16%2FProyectoExperiencia%2Fmain%2Fapk%2FAImportCargoApp_v1.0.0.apk)
 
 ---
 
