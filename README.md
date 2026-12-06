@@ -1,6 +1,6 @@
-# 📱 A Import Cargo — Aplicación Android v1.0.0
+# 📱 A Import Cargo — Aplicación Android v1.0.0 (`Jorge-br-16`)
 
-[![Release](https://img.shields.io/badge/Release-v1.0.0-blue.svg)](https://github.com/jampierzcode/aimportfront/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-blue.svg)](https://github.com/Jorge-br-16/ProyectoExperiencia/releases/tag/v1.0.0)
 [![Android](https://img.shields.io/badge/Android-API%2024%2B-green.svg)](https://developer.android.com)
 [![Firebase](https://img.shields.io/badge/Firebase-Firestore-orange.svg)](https://firebase.google.com)
 
@@ -11,10 +11,10 @@ Aplicación Android Oficial de **A Import Cargo** para **Repartidores de Zona**,
 ### 📲 Descargar e Instalar la Aplicación APK
 
 * **Enlace de Descarga Directa del APK**:  
-  👉 **[Descargar AImportCargoApp_v1.0.0.apk](https://github.com/jampierzcode/aimportfront/releases/download/v1.0.0/app-debug.apk)**
+  👉 **[Descargar AImportCargoApp_v1.0.0.apk](https://github.com/Jorge-br-16/ProyectoExperiencia/releases/download/v1.0.0/app-debug.apk)**
 
 * **Página Oficial de Release**:  
-  👉 **[https://github.com/jampierzcode/aimportfront/releases/tag/v1.0.0](https://github.com/jampierzcode/aimportfront/releases/tag/v1.0.0)**
+  👉 **[https://github.com/Jorge-br-16/ProyectoExperiencia/releases/tag/v1.0.0](https://github.com/Jorge-br-16/ProyectoExperiencia/releases/tag/v1.0.0)**
 
 ---
 
