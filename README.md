@@ -18,24 +18,11 @@ Aplicación Android Oficial de **A Import Cargo** para **Repartidores de Zona**,
 
 ---
 
-### 📱 Código QR de Descarga Directa
+### 📱 Código QR de Descarga Directa (Escaneo Instantáneo con Cámara)
 
-Escanear desde la cámara de cualquier teléfono Android para descargar e instalar automáticamente:
+Apunta la cámara de cualquier teléfono celular (Android / iOS) al siguiente código QR para descargar e instalar el archivo instalable **`app-debug.apk`**:
 
-```text
-  ▄▄▄▄▄▄▄  ▄ ▄▄▄▄ ▄▄▄▄   ▄ ▄▄▄▄▄▄▄
-  █ ▄▄▄ █ ▀ █▀██  █ █  ▀█▀ █ ▄▄▄ █
-  █ ███ █ █▀▀▀▄  ▀ ▀██▀ █▀ █ ███ █
-  █▄▄▄▄▄█ █▀█ █▀█ █▀█ █ █▀ █▄▄▄▄▄█
-  ▄▄▄▄  ▄ ▄  ▀  ▄  ▀ ▄▀▀▀  ▄▄▄ ▄▄ 
-  ██ ▄ █▄▀█▀▄█ ▀▀█  ▀▄█▀▄ ▀ █▀█▀
-  █  ▄▄ ▄▀█▀▄ ▀ █▀   █  ███  █▀
-  █ █ ▀█ ▄ █ ▀ ▀██ ▀ ▄ ▄▀ ▄▀█
-  ▄▄▄▄▄▄▄ █▀▄███  ▀ █▀█  █  
-  █ ▄▄▄ █ ▄▀  ▀█▀  ▄ █ ▀█  
-  █ ███ █ █▄ ▀▄█ ▀ ▀▀▀█ █ █
-  █▄▄▄▄▄█ █▄ █▀ ▀█ ▄▀ ▄ ▄█▀ 
-```
+![Código QR para Descargar APK](https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=https%3A%2F%2Fgithub.com%2FJorge-br-16%2FProyectoExperiencia%2Freleases%2Fdownload%2Fv1.0.0%2Fapp-debug.apk)
 
 ---
 
