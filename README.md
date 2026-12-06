@@ -10,19 +10,16 @@ Aplicación Android Oficial de **A Import Cargo** para **Repartidores de Zona**,
 
 ### 📲 Descargar e Instalar la Aplicación APK
 
-* **Enlace de Descarga Directa del APK**:  
-  👉 **[Descargar AImportCargoApp_v1.0.0.apk](https://github.com/Jorge-br-16/ProyectoExperiencia/releases/download/v1.0.0/app-debug.apk)**
-
-* **Página Oficial de Release**:  
-  👉 **[https://github.com/Jorge-br-16/ProyectoExperiencia/releases/tag/v1.0.0](https://github.com/Jorge-br-16/ProyectoExperiencia/releases/tag/v1.0.0)**
+* **Enlace de Descarga Directa e Inmediata del APK**:  
+  👉 **[Descargar AImportCargoApp_v1.0.0.apk](https://raw.githubusercontent.com/Jorge-br-16/ProyectoExperiencia/main/apk/AImportCargoApp_v1.0.0.apk)**
 
 ---
 
-### 📱 Código QR de Acceso Instantáneo desde la Cámara
+### 📱 Código QR de Descarga Directa e Inmediata del APK
 
-Apunta la cámara de cualquier teléfono celular al siguiente código QR para abrir inmediatamente la página de descarga e instalación del aplicativo:
+Apunta la cámara de cualquier teléfono celular (Android / iOS) al siguiente código QR para **descargar directamente el instalable `AImportCargoApp_v1.0.0.apk`** sin pasar por repositorios ni carpetas de código:
 
-![Código QR para Descargar APK](https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=https%3A%2F%2Fgithub.com%2FJorge-br-16%2FProyectoExperiencia)
+![Código QR para Descargar APK Directo](https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=https%3A%2F%2Fraw.githubusercontent.com%2FJorge-br-16%2FProyectoExperiencia%2Fmain%2Fapk%2FAImportCargoApp_v1.0.0.apk)
 
 ---
 
