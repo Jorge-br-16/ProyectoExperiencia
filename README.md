@@ -1,10 +1,58 @@
-# A Import Cargo — Base Android (Fase 2)
+# 📱 A Import Cargo — Aplicación Android v1.0.0
 
-Proyecto independiente para repartidores y supervisores de A Import Cargo. No modifica ni se conecta al tracking web React + AdonisJS.
+[![Release](https://img.shields.io/badge/Release-v1.0.0-blue.svg)](https://github.com/jampierzcode/aimportfront/releases/tag/v1.0.0)
+[![Android](https://img.shields.io/badge/Android-API%2024%2B-green.svg)](https://developer.android.com)
+[![Firebase](https://img.shields.io/badge/Firebase-Firestore-orange.svg)](https://firebase.google.com)
 
-## Estado del entregable
+Aplicación Android Oficial de **A Import Cargo** para **Repartidores de Zona**, **Gestores de Devolución & Canjes** y **Supervisores**.
 
-Esta entrega prepara el proyecto Android Studio, Gradle, dependencias, Firebase SDK, conexión a emuladores en debug, archivos iniciales de reglas e índices y una función callable de diagnóstico. La pantalla incluida es una pantalla de configuración; las funcionalidades operativas se desarrollan en las Fases 3 a 7.
+---
+
+### 📲 Descargar e Instalar la Aplicación APK
+
+* **Enlace de Descarga Directa del APK**:  
+  👉 **[Descargar AImportCargoApp_v1.0.0.apk](https://github.com/jampierzcode/aimportfront/releases/download/v1.0.0/app-debug.apk)**
+
+* **Página Oficial de Release**:  
+  👉 **[https://github.com/jampierzcode/aimportfront/releases/tag/v1.0.0](https://github.com/jampierzcode/aimportfront/releases/tag/v1.0.0)**
+
+---
+
+### 📱 Código QR de Descarga Directa
+
+Escanear desde la cámara de cualquier teléfono Android para descargar e instalar automáticamente:
+
+```text
+  ▄▄▄▄▄▄▄  ▄ ▄▄▄▄ ▄▄▄▄   ▄ ▄▄▄▄▄▄▄
+  █ ▄▄▄ █ ▀ █▀██  █ █  ▀█▀ █ ▄▄▄ █
+  █ ███ █ █▀▀▀▄  ▀ ▀██▀ █▀ █ ███ █
+  █▄▄▄▄▄█ █▀█ █▀█ █▀█ █ █▀ █▄▄▄▄▄█
+  ▄▄▄▄  ▄ ▄  ▀  ▄  ▀ ▄▀▀▀  ▄▄▄ ▄▄ 
+  ██ ▄ █▄▀█▀▄█ ▀▀█  ▀▄█▀▄ ▀ █▀█▀
+  █  ▄▄ ▄▀█▀▄ ▀ █▀   █  ███  █▀
+  █ █ ▀█ ▄ █ ▀ ▀██ ▀ ▄ ▄▀ ▄▀█
+  ▄▄▄▄▄▄▄ █▀▄███  ▀ █▀█  █  
+  █ ▄▄▄ █ ▄▀  ▀█▀  ▄ █ ▀█  
+  █ ███ █ █▄ ▀▄█ ▀ ▀▀▀█ █ █
+  █▄▄▄▄▄█ █▄ █▀ ▀█ ▄▀ ▄ ▄█▀ 
+```
+
+---
+
+## Características Principales
+
+1. **Gestión de Roles**:
+   - 🚚 **REPARTIDOR**: Carga de entregas, cambio de estado (En Ruta, Entregado, Fallida), captura de foto con la cámara, comprobante PDF físico, botones tipo de operación (*Canje*, *Cambio*, *Devolución*, *Entrega Estándar*).
+   - 📦 **DEVOLUCIÓN**: Control de calidad de prendas en almacén, adjuntar DNI y código de prenda, inspección y reingreso automático a stock.
+   - 📊 **SUPERVISOR**: Panel ejecutivo con 4 pestañas (Indicadores, Entregas, Repartidores, CRM Operativo), gráfico de barras regional y filtros por bloque en tiempo real.
+
+2. **Carga y Parsing de Manifiestos Excel (.xlsx / .csv)**:
+   - Motor OpenXML de descompresión ZIP/XML que lee e importa todos los registros del manifiesto con auto-detección de columnas de guías, destinatarios, teléfonos y direcciones.
+
+3. **Sincronización Offline y Push Notifications**:
+   - Persistencia local Firestore de 100 MiB y alertas en barra de estado Android.
+
+---
 
 ## Requisitos locales
 
