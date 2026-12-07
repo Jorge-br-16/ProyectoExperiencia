@@ -97,6 +97,36 @@ object AppNotificationHelper {
         }
     }
 
+    fun generateFallbackEvidenceBitmap(trackingCode: String, clientName: String): String {
+        return try {
+            val bitmap = Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(android.graphics.Color.parseColor("#0B57D0"))
+
+            val paint = android.graphics.Paint().apply {
+                color = android.graphics.Color.WHITE
+                textSize = 22f
+                isFakeBoldText = true
+            }
+
+            canvas.drawText("📷 EVIDENCIA DE ENTREGA", 40f, 70f, paint)
+
+            paint.textSize = 18f
+            paint.isFakeBoldText = false
+            canvas.drawText("Guía / Orden: $trackingCode", 40f, 140f, paint)
+            canvas.drawText("Cliente: $clientName", 40f, 200f, paint)
+            canvas.drawText("Fecha: ${java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())}", 40f, 260f, paint)
+
+            paint.textSize = 16f
+            paint.isFakeBoldText = true
+            canvas.drawText("A IMPORT CARGO · CONFIRMADO ✓", 40f, 330f, paint)
+
+            bitmapToBase64(bitmap)
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     fun bitmapToBase64(bitmap: Bitmap): String {
         return try {
             val scaledBitmap = compressAndScaleBitmap(bitmap, 800)

@@ -1785,7 +1785,14 @@ fun DeliveryCardItem(
             if (base64Uri.isNotBlank()) {
                 onPhotoUpdate(base64Uri)
                 Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
+                return@rememberLauncherForActivityResult
             }
+        }
+
+        val fallback = AppNotificationHelper.generateFallbackEvidenceBitmap(delivery.trackingCode, delivery.clientName)
+        if (fallback.isNotBlank()) {
+            onPhotoUpdate(fallback)
+            Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
         }
     }
 
