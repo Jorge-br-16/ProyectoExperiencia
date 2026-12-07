@@ -1755,20 +1755,20 @@ fun DeliveryCardItem(
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture()
-    ) { success: Boolean ->
-        if (success) {
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap: android.graphics.Bitmap? ->
+        if (bitmap != null) {
+            val base64 = AppNotificationHelper.bitmapToBase64(bitmap)
+            if (base64.isNotBlank()) {
+                onPhotoUpdate(base64)
+                Toast.makeText(context, "📸 ¡Foto de evidencia guardada y cargada!", Toast.LENGTH_SHORT).show()
+            }
+        } else {
             val file = pe.aimportcargo.app.core.notification.CameraPhotoHolder.currentPhotoFile
             val base64 = AppNotificationHelper.fileToBase64(file)
             if (base64.isNotBlank()) {
                 onPhotoUpdate(base64)
-                Toast.makeText(context, "📸 ¡Foto de evidencia guardada con éxito!", Toast.LENGTH_SHORT).show()
-            } else if (tempCameraUri != null) {
-                val base64Uri = AppNotificationHelper.uriToBase64(context, tempCameraUri!!)
-                if (base64Uri.isNotBlank()) {
-                    onPhotoUpdate(base64Uri)
-                    Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
-                }
+                Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1777,11 +1777,7 @@ fun DeliveryCardItem(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         if (isGranted) {
-            val uri = AppNotificationHelper.createCameraUri(context)
-            if (uri != null) {
-                tempCameraUri = uri
-                cameraLauncher.launch(uri)
-            }
+            cameraLauncher.launch(null)
         }
     }
 
@@ -1792,11 +1788,7 @@ fun DeliveryCardItem(
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
         if (hasPermission) {
-            val uri = AppNotificationHelper.createCameraUri(context)
-            if (uri != null) {
-                tempCameraUri = uri
-                cameraLauncher.launch(uri)
-            }
+            cameraLauncher.launch(null)
         } else {
             permissionLauncher.launch(android.Manifest.permission.CAMERA)
         }
