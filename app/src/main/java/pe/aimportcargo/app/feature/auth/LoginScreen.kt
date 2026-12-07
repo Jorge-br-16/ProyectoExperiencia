@@ -404,6 +404,21 @@ fun LoginScreen(
                                                     if (doc != null && doc.exists()) {
                                                         val activo = doc.getBoolean("activo") ?: true
                                                         val firestoreRol = doc.getString("rol")?.uppercase() ?: selectedRole.uppercase()
+                                                        val selectedRolUpper = selectedRole.uppercase()
+
+                                                        val isSupervisorMatch = (selectedRolUpper.contains("SUPERVISOR") || selectedRolUpper.contains("ADMIN")) && 
+                                                                                (firestoreRol.contains("SUPERVISOR") || firestoreRol.contains("ADMIN"))
+
+                                                        val isDevolucionMatch = selectedRolUpper.contains("DEVOLUCION") && firestoreRol.contains("DEVOLUCION")
+
+                                                        val isCourierMatch = (selectedRolUpper.contains("REPARTIDOR") || selectedRolUpper.contains("COURIER")) && 
+                                                                             (!firestoreRol.contains("SUPERVISOR") && !firestoreRol.contains("ADMIN") && !firestoreRol.contains("DEVOLUCION"))
+
+                                                        if (!isSupervisorMatch && !isDevolucionMatch && !isCourierMatch) {
+                                                            auth.signOut()
+                                                            errorMessage = "❌ Rol no coincidente: Tu cuenta tiene asignado el rol '${firestoreRol}'. Por favor selecciona '${firestoreRol}' en la casilla para ingresar."
+                                                            return@addOnSuccessListener
+                                                        }
 
                                                         if (activo) {
                                                             val determinedRole = when {

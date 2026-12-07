@@ -75,9 +75,19 @@ object AppNotificationHelper {
 
     fun uriToBase64(context: Context, uri: Uri): String {
         return try {
-            val inputStream = context.contentResolver.openInputStream(uri) ?: return uri.toString()
-            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
+            var bitmap: Bitmap? = null
+            for (attempt in 1..3) {
+                try {
+                    val inputStream = context.contentResolver.openInputStream(uri)
+                    if (inputStream != null) {
+                        bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
+                        inputStream.close()
+                        if (bitmap != null) break
+                    }
+                } catch (_: Exception) { }
+                Thread.sleep(80)
+            }
+
             if (bitmap != null) {
                 bitmapToBase64(bitmap)
             } else {
@@ -85,6 +95,109 @@ object AppNotificationHelper {
             }
         } catch (_: Exception) {
             uri.toString()
+        }
+    }
+
+    fun generateAndDownloadPhysicalPdf(
+        context: Context,
+        trackingCode: String,
+        clientName: String,
+        address: String,
+        district: String,
+        region: String,
+        block: String,
+        tipoOperacion: String,
+        dniCliente: String = "",
+        tipoPrenda: String = "",
+        codigoPrenda: String = ""
+    ): String {
+        return try {
+            val pdfDocument = android.graphics.pdf.PdfDocument()
+            val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create()
+            val page = pdfDocument.startPage(pageInfo)
+            val canvas = page.canvas
+
+            val paint = android.graphics.Paint()
+            val titlePaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.parseColor("#0B57D0")
+                textSize = 18f
+                isFakeBoldText = true
+            }
+
+            val headerPaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.DKGRAY
+                textSize = 12f
+                isFakeBoldText = true
+            }
+
+            val textPaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.BLACK
+                textSize = 11f
+            }
+
+            var yPos = 50f
+
+            // CABECERA DE HOJA DE GUÍA FÍSICA
+            canvas.drawText("A IMPORT CARGO · HOJA DE GUÍA FÍSICA Y SEGUIMIENTO", 40f, yPos, titlePaint)
+            yPos += 22f
+            canvas.drawText("Almacén Central Lima (Av. Argentina 1450, Lima) · Sistema de Courier Última Milla", 40f, yPos, headerPaint)
+            yPos += 18f
+            paint.color = android.graphics.Color.LTGRAY
+            paint.strokeWidth = 2f
+            canvas.drawLine(40f, yPos, 555f, yPos, paint)
+            yPos += 28f
+
+            // DETALLES DE GUÍA
+            canvas.drawText("CÓDIGO DE GUÍA DE SEGUIMIENTO: $trackingCode", 40f, yPos, headerPaint)
+            yPos += 20f
+            canvas.drawText("Tipo de Operación: $tipoOperacion", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Cliente / Destinatario: $clientName (DNI: ${if (dniCliente.isNotBlank()) dniCliente else "N/A"})", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Dirección de Entrega: $address", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Distrito y Región: $district - $region", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Horario / Bloque Asignado: $block", 40f, yPos, textPaint)
+            yPos += 18f
+            if (tipoPrenda.isNotBlank() || codigoPrenda.isNotBlank()) {
+                canvas.drawText("Detalle de Prenda / SKU: $tipoPrenda ($codigoPrenda)", 40f, yPos, textPaint)
+                yPos += 18f
+            }
+
+            yPos += 15f
+            canvas.drawLine(40f, yPos, 555f, yPos, paint)
+            yPos += 40f
+
+            // SECCIÓN DE FIRMA DE RECEPCIÓN
+            canvas.drawText("SECCIÓN DE CONFORMIDAD Y FIRMA DE RECEPCIÓN EN ALMACÉN / CLIENTE", 40f, yPos, headerPaint)
+            yPos += 55f
+            canvas.drawLine(60f, yPos, 250f, yPos, paint)
+            canvas.drawLine(320f, yPos, 510f, yPos, paint)
+            yPos += 15f
+            canvas.drawText("Firma del Repartidor / Courier", 70f, yPos, textPaint)
+            canvas.drawText("Firma del Cliente / Receptor Almacén", 325f, yPos, textPaint)
+
+            pdfDocument.finishPage(page)
+
+            val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            if (!downloadsDir.exists()) downloadsDir.mkdirs()
+            val pdfFile = File(downloadsDir, "Guia_Fisica_AIC_${trackingCode}.pdf")
+            FileOutputStream(pdfFile).use { out ->
+                pdfDocument.writeTo(out)
+            }
+            pdfDocument.close()
+
+            showDeliveryNotification(
+                context = context,
+                trackingCode = trackingCode,
+                clientName = clientName,
+                status = "Guía Física PDF Descargada"
+            )
+
+            pdfFile.absolutePath
+        } catch (e: Exception) {
+            ""
         }
     }
 

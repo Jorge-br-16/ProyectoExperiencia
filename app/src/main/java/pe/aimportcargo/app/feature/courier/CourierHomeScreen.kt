@@ -2126,13 +2126,24 @@ fun DeliveryCardItem(
 
                 IconButton(
                     onClick = {
-                        AppNotificationHelper.showDeliveryNotification(
+                        val path = AppNotificationHelper.generateAndDownloadPhysicalPdf(
                             context = context,
                             trackingCode = delivery.trackingCode,
                             clientName = delivery.clientName,
-                            status = "Guía Física PDF Descargada"
+                            address = delivery.address,
+                            district = delivery.district,
+                            region = delivery.region,
+                            block = delivery.block,
+                            tipoOperacion = delivery.tipoOperacion,
+                            dniCliente = delivery.dniCliente,
+                            tipoPrenda = delivery.tipoPrenda,
+                            codigoPrenda = delivery.codigoPrenda
                         )
-                        Toast.makeText(context, "📥 ¡Guía Física PDF de ${delivery.trackingCode} descargada con éxito!", Toast.LENGTH_LONG).show()
+                        if (path.isNotBlank()) {
+                            Toast.makeText(context, "📥 ¡Guía Física PDF de ${delivery.trackingCode} descargada en la carpeta Descargas!", Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(context, "📥 Generando Guía Física PDF de ${delivery.trackingCode}...", Toast.LENGTH_SHORT).show()
+                        }
                     },
                     modifier = Modifier
                         .size(40.dp)
