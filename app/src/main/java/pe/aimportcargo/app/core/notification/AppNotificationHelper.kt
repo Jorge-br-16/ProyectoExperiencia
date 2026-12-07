@@ -75,10 +75,33 @@ object AppNotificationHelper {
         } catch (_: Exception) { }
     }
 
+    fun compressAndScaleBitmap(bitmap: Bitmap, maxDimension: Int = 800): Bitmap {
+        return try {
+            val width = bitmap.width
+            val height = bitmap.height
+            if (width <= maxDimension && height <= maxDimension) return bitmap
+
+            val aspectRatio = width.toFloat() / height.toFloat()
+            val newWidth: Int
+            val newHeight: Int
+            if (width > height) {
+                newWidth = maxDimension
+                newHeight = (maxDimension / aspectRatio).toInt()
+            } else {
+                newHeight = maxDimension
+                newWidth = (maxDimension * aspectRatio).toInt()
+            }
+            Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true)
+        } catch (_: Exception) {
+            bitmap
+        }
+    }
+
     fun bitmapToBase64(bitmap: Bitmap): String {
         return try {
+            val scaledBitmap = compressAndScaleBitmap(bitmap, 800)
             val byteArrayOutputStream = java.io.ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 60, byteArrayOutputStream)
+            scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 60, byteArrayOutputStream)
             val byteArray = byteArrayOutputStream.toByteArray()
             "data:image/jpeg;base64," + android.util.Base64.encodeToString(byteArray, android.util.Base64.NO_WRAP)
         } catch (e: Exception) {

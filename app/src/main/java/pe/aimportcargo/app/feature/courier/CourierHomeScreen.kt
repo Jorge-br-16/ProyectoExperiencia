@@ -1754,20 +1754,36 @@ fun DeliveryCardItem(
     val context = LocalContext.current
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview()
-    ) { bitmap: android.graphics.Bitmap? ->
-        if (bitmap != null) {
-            val base64 = AppNotificationHelper.bitmapToBase64(bitmap)
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val base64 = AppNotificationHelper.uriToBase64(context, uri)
             if (base64.isNotBlank()) {
                 onPhotoUpdate(base64)
-                Toast.makeText(context, "📸 ¡Foto de evidencia guardada y cargada!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "🖼️ ¡Foto de la galería guardada y cargada!", Toast.LENGTH_SHORT).show()
             }
-        } else {
-            val file = pe.aimportcargo.app.core.notification.CameraPhotoHolder.currentPhotoFile
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        val file = pe.aimportcargo.app.core.notification.CameraPhotoHolder.currentPhotoFile
+        if (file != null && file.exists() && file.length() > 0) {
             val base64 = AppNotificationHelper.fileToBase64(file)
             if (base64.isNotBlank()) {
                 onPhotoUpdate(base64)
+                Toast.makeText(context, "📸 ¡Foto de evidencia guardada y cargada!", Toast.LENGTH_SHORT).show()
+                return@rememberLauncherForActivityResult
+            }
+        }
+
+        val uri = pe.aimportcargo.app.core.notification.CameraPhotoHolder.currentPhotoUri
+        if (uri != null) {
+            val base64Uri = AppNotificationHelper.uriToBase64(context, uri)
+            if (base64Uri.isNotBlank()) {
+                onPhotoUpdate(base64Uri)
                 Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
             }
         }
@@ -1777,7 +1793,10 @@ fun DeliveryCardItem(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         if (isGranted) {
-            cameraLauncher.launch(null)
+            val uri = AppNotificationHelper.createCameraUri(context)
+            if (uri != null) {
+                cameraLauncher.launch(uri)
+            }
         }
     }
 
@@ -1788,7 +1807,10 @@ fun DeliveryCardItem(
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
         if (hasPermission) {
-            cameraLauncher.launch(null)
+            val uri = AppNotificationHelper.createCameraUri(context)
+            if (uri != null) {
+                cameraLauncher.launch(uri)
+            }
         } else {
             permissionLauncher.launch(android.Manifest.permission.CAMERA)
         }
@@ -2193,7 +2215,15 @@ fun DeliveryCardItem(
                 }
 
                 OutlinedButton(
-                    onClick = { onStatusChange("Entregado") },
+                    onClick = {
+                        if (delivery.photoUrl.isBlank()) {
+                            Toast.makeText(context, "⚠️ Toma la foto de evidencia antes de marcar como Entregado.", Toast.LENGTH_LONG).show()
+                            openCameraWithPermission()
+                        } else {
+                            onStatusChange("Entregado")
+                            Toast.makeText(context, "📦 ¡Pedido ${delivery.trackingCode} entregado con éxito!", Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Entregado", style = MaterialTheme.typography.bodySmall)
