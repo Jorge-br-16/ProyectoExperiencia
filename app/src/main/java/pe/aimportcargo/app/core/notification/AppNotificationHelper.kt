@@ -4,16 +4,29 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.content.FileProvider
 import pe.aimportcargo.app.R
 import java.io.File
 import java.io.FileOutputStream
+
+object CameraPhotoHolder {
+    var currentPhotoFile: File? = null
+    var currentPhotoUri: Uri? = null
+}
 
 object AppNotificationHelper {
     private const val CHANNEL_ID = "entregas_supervisor_channel_v2"
@@ -69,6 +82,20 @@ object AppNotificationHelper {
             val byteArray = byteArrayOutputStream.toByteArray()
             "data:image/jpeg;base64," + android.util.Base64.encodeToString(byteArray, android.util.Base64.NO_WRAP)
         } catch (e: Exception) {
+            ""
+        }
+    }
+
+    fun fileToBase64(file: File?): String {
+        if (file == null || !file.exists() || file.length() == 0L) return ""
+        return try {
+            val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+            if (bitmap != null) {
+                bitmapToBase64(bitmap)
+            } else {
+                ""
+            }
+        } catch (_: Exception) {
             ""
         }
     }
@@ -188,12 +215,42 @@ object AppNotificationHelper {
             }
             pdfDocument.close()
 
-            showDeliveryNotification(
-                context = context,
-                trackingCode = trackingCode,
-                clientName = clientName,
-                status = "Guía Física PDF Descargada"
+            // CREAR INTENT PARA ABRIR EL PDF AUTOMÁTICAMENTE Y VINCULARLO A LA NOTIFICACIÓN
+            val pdfUri = androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                pdfFile
             )
+
+            val openPdfIntent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(pdfUri, "application/pdf")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            val pendingIntent = android.app.PendingIntent.getActivity(
+                context,
+                (System.currentTimeMillis() % 10000).toInt(),
+                openPdfIntent,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT else android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            )
+
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_app_logo)
+                .setContentTitle("📄 Guía Física PDF Generada · $trackingCode")
+                .setContentText("Toca aquí para abrir la Guía Física PDF de $clientName.")
+                .setStyle(NotificationCompat.BigTextStyle().bigText("Se ha generado la Guía Física en Descargas.\n\nToca esta notificación para abrir el PDF."))
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+
+            notificationManager.notify((System.currentTimeMillis() % 10000).toInt(), builder.build())
+
+            try {
+                context.startActivity(openPdfIntent)
+            } catch (_: Exception) { }
 
             pdfFile.absolutePath
         } catch (e: Exception) {
@@ -213,20 +270,28 @@ object AppNotificationHelper {
         }
     }
 
-    fun createCameraUri(context: Context): Uri? {
+    fun createCameraFileAndUri(context: Context): Pair<File?, Uri?> {
         return try {
             val storageDir = context.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES) ?: context.cacheDir
             val file = File(storageDir, "camera_evidence_${System.currentTimeMillis()}.jpg")
             if (!file.exists()) {
                 file.createNewFile()
             }
-            androidx.core.content.FileProvider.getUriForFile(
+            val uri = androidx.core.content.FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.fileprovider",
                 file
             )
+            Pair(file, uri)
         } catch (e: Exception) {
-            null
+            Pair(null, null)
         }
+    }
+
+    fun createCameraUri(context: Context): Uri? {
+        val pair = createCameraFileAndUri(context)
+        CameraPhotoHolder.currentPhotoFile = pair.first
+        CameraPhotoHolder.currentPhotoUri = pair.second
+        return pair.second
     }
 }

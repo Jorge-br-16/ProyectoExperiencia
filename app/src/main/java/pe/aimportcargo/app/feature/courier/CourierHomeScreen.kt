@@ -605,7 +605,12 @@ fun CourierHomeScreen(
     // Conteos por estado
     val deliveredList = deliveries.filter { it.status == "Entregado" }
     val failedList = deliveries.filter { it.status == "Fallida" }
-    val inRouteList = deliveries.filter { it.status == "En Ruta" || it.status == "Pendiente" }
+    val inRouteList = deliveries.filter {
+        it.status == "En Ruta" ||
+        it.status == "Pendiente" ||
+        it.status == "Devolucion" ||
+        it.tipoOperacion != "Entrega Estándar"
+    }
     val returnList = deliveries.filter {
         it.status == "Devolucion" ||
         it.tipoOperacion == "Canje" ||
@@ -1752,9 +1757,19 @@ fun DeliveryCardItem(
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
-        if (success && tempCameraUri != null) {
-            val base64 = AppNotificationHelper.uriToBase64(context, tempCameraUri!!)
-            onPhotoUpdate(if (base64.isNotBlank()) base64 else tempCameraUri.toString())
+        if (success) {
+            val file = pe.aimportcargo.app.core.notification.CameraPhotoHolder.currentPhotoFile
+            val base64 = AppNotificationHelper.fileToBase64(file)
+            if (base64.isNotBlank()) {
+                onPhotoUpdate(base64)
+                Toast.makeText(context, "📸 ¡Foto de evidencia guardada con éxito!", Toast.LENGTH_SHORT).show()
+            } else if (tempCameraUri != null) {
+                val base64Uri = AppNotificationHelper.uriToBase64(context, tempCameraUri!!)
+                if (base64Uri.isNotBlank()) {
+                    onPhotoUpdate(base64Uri)
+                    Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
@@ -2256,9 +2271,16 @@ fun AddDeliveryModal(
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
-        if (success && tempCameraUri != null) {
-            val base64 = AppNotificationHelper.uriToBase64(context, tempCameraUri!!)
-            selectedPhotoUri = if (base64.isNotBlank()) base64 else tempCameraUri.toString()
+        if (success) {
+            val file = pe.aimportcargo.app.core.notification.CameraPhotoHolder.currentPhotoFile
+            val base64 = AppNotificationHelper.fileToBase64(file)
+            if (base64.isNotBlank()) {
+                selectedPhotoUri = base64
+                Toast.makeText(context, "📸 ¡Foto de entrega capturada!", Toast.LENGTH_SHORT).show()
+            } else if (tempCameraUri != null) {
+                val base64Uri = AppNotificationHelper.uriToBase64(context, tempCameraUri!!)
+                selectedPhotoUri = if (base64Uri.isNotBlank()) base64Uri else tempCameraUri.toString()
+            }
         }
     }
 
