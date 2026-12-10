@@ -913,17 +913,14 @@ fun CourierHomeScreen(
                 when (activeModule) {
                     "dashboard" -> {
                         CourierDashboardView(
-                            courierName = courierName,
+                            courierName = userNombreState,
                             deliveredCount = deliveredList.size,
                             failedCount = failedList.size,
                             inRouteCount = inRouteList.size,
                             returnCount = returnList.size,
+                            userRole = userRoleState,
                             onOpenModule = { module ->
-                                if (module == "devolucion" && !isDevolucionUser) {
-                                    Toast.makeText(context, "⚠️ Acceso Restringido: El módulo de Devolución es exclusivo para usuarios con rol DEVOLUCIÓN.", Toast.LENGTH_LONG).show()
-                                } else {
-                                    activeModule = module
-                                }
+                                activeModule = module
                             }
                         )
                     }
@@ -1329,8 +1326,12 @@ fun CourierDashboardView(
     failedCount: Int,
     inRouteCount: Int,
     returnCount: Int,
+    userRole: String = "REPARTIDOR",
     onOpenModule: (String) -> Unit
 ) {
+    val isDevolucion = userRole.contains("DEVOLUCION", ignoreCase = true)
+    val isSupervisor = userRole.contains("SUPERVISOR", ignoreCase = true) || userRole.contains("ADMIN", ignoreCase = true)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1339,7 +1340,7 @@ fun CourierDashboardView(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // BANNER CABECERA REPARTIDOR
+        // BANNER CABECERA DE PERFIL
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -1373,7 +1374,7 @@ fun CourierDashboardView(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Selecciona un módulo:",
+                        text = if (isDevolucion) "Panel Gestor de Devoluciones:" else if (isSupervisor) "Panel Ejecutivo de Control:" else "Panel de Repartidor Autorizado:",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFF666666)
                     )
@@ -1381,74 +1382,152 @@ fun CourierDashboardView(
             }
         }
 
-        // GRID DE MÓDULOS 2X2 CON BOTONES VER IGUALES AL MOCKUP
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DashboardModuleCard(
-                title = "Entregados",
-                badgeCount = deliveredCount,
-                icon = Icons.Default.CheckCircle,
-                iconColor = Color(0xFF2E7D32),
-                modifier = Modifier.weight(1f),
-                onVerClick = { onOpenModule("entregados") }
-            )
+        if (isDevolucion) {
+            // ROL DEVOLUCIÓN: MOSTRAR ÚNICAMENTE DEVOLUCIÓN, SEGUIMIENTO CRM Y LOGÍSTICA INVERSA
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DashboardModuleCard(
+                    title = "Devolución",
+                    badgeCount = returnCount,
+                    icon = Icons.Default.Inventory2,
+                    iconColor = Color(0xFFE65100),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("devolucion") }
+                )
 
-            DashboardModuleCard(
-                title = "Fallidos",
-                badgeCount = failedCount,
-                icon = Icons.Default.Cancel,
-                iconColor = Color(0xFFC62828),
-                modifier = Modifier.weight(1f),
-                onVerClick = { onOpenModule("fallidos") }
-            )
-        }
+                DashboardModuleCard(
+                    title = "Seguimiento CRM",
+                    badgeCount = deliveredCount + inRouteCount + failedCount + returnCount,
+                    icon = Icons.Default.TableChart,
+                    iconColor = BrandPrimaryBlue,
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("seguimiento") }
+                )
+            }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DashboardModuleCard(
-                title = "En Ruta",
-                badgeCount = inRouteCount,
-                icon = Icons.Default.LocationOn,
-                iconColor = Color(0xFFD32F2F),
-                modifier = Modifier.weight(1f),
-                onVerClick = { onOpenModule("en_ruta") }
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DashboardModuleCard(
+                    title = "Logística Inversa",
+                    badgeCount = returnCount,
+                    icon = Icons.Default.Inventory2,
+                    iconColor = Color(0xFFE65100),
+                    modifier = Modifier.fillMaxWidth(0.5f),
+                    onVerClick = { onOpenModule("devolucion") }
+                )
+            }
+        } else if (isSupervisor) {
+            // ROL SUPERVISOR: MOSTRAR TODOS LOS MÓDULOS DE CONTROL
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DashboardModuleCard(
+                    title = "Entregados",
+                    badgeCount = deliveredCount,
+                    icon = Icons.Default.CheckCircle,
+                    iconColor = Color(0xFF2E7D32),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("entregados") }
+                )
 
-            DashboardModuleCard(
-                title = "Devolución",
-                badgeCount = returnCount,
-                icon = Icons.Default.Inventory2,
-                iconColor = Color(0xFF0288D1),
-                modifier = Modifier.weight(1f),
-                onVerClick = { onOpenModule("devolucion") }
-            )
-        }
+                DashboardModuleCard(
+                    title = "Fallidos",
+                    badgeCount = failedCount,
+                    icon = Icons.Default.Cancel,
+                    iconColor = Color(0xFFC62828),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("fallidos") }
+                )
+            }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DashboardModuleCard(
-                title = "Seguimiento CRM",
-                badgeCount = deliveredCount + inRouteCount + failedCount + returnCount,
-                icon = Icons.Default.TableChart,
-                iconColor = BrandPrimaryBlue,
-                modifier = Modifier.weight(1f),
-                onVerClick = { onOpenModule("seguimiento") }
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DashboardModuleCard(
+                    title = "En Ruta",
+                    badgeCount = inRouteCount,
+                    icon = Icons.Default.LocationOn,
+                    iconColor = Color(0xFFD32F2F),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("en_ruta") }
+                )
 
-            DashboardModuleCard(
-                title = "Logística Inversa",
-                badgeCount = returnCount,
-                icon = Icons.Default.Inventory2,
-                iconColor = Color(0xFFE65100),
-                modifier = Modifier.weight(1f),
-                onVerClick = { onOpenModule("devolucion") }
-            )
+                DashboardModuleCard(
+                    title = "Devolución",
+                    badgeCount = returnCount,
+                    icon = Icons.Default.Inventory2,
+                    iconColor = Color(0xFFE65100),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("devolucion") }
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DashboardModuleCard(
+                    title = "Seguimiento CRM",
+                    badgeCount = deliveredCount + inRouteCount + failedCount + returnCount,
+                    icon = Icons.Default.TableChart,
+                    iconColor = BrandPrimaryBlue,
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("seguimiento") }
+                )
+
+                DashboardModuleCard(
+                    title = "Logística Inversa",
+                    badgeCount = returnCount,
+                    icon = Icons.Default.Inventory2,
+                    iconColor = Color(0xFFE65100),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("devolucion") }
+                )
+            }
+        } else {
+            // ROL REPARTIDOR: MOSTRAR ÚNICAMENTE ENTREGADOS, FALLIDOS Y EN RUTA
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DashboardModuleCard(
+                    title = "Entregados",
+                    badgeCount = deliveredCount,
+                    icon = Icons.Default.CheckCircle,
+                    iconColor = Color(0xFF2E7D32),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("entregados") }
+                )
+
+                DashboardModuleCard(
+                    title = "Fallidos",
+                    badgeCount = failedCount,
+                    icon = Icons.Default.Cancel,
+                    iconColor = Color(0xFFC62828),
+                    modifier = Modifier.weight(1f),
+                    onVerClick = { onOpenModule("fallidos") }
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DashboardModuleCard(
+                    title = "En Ruta",
+                    badgeCount = inRouteCount,
+                    icon = Icons.Default.LocationOn,
+                    iconColor = Color(0xFFD32F2F),
+                    modifier = Modifier.fillMaxWidth(0.5f),
+                    onVerClick = { onOpenModule("en_ruta") }
+                )
+            }
         }
     }
 }
