@@ -1666,6 +1666,25 @@ fun ModuleDetailView(
                             Text("📊 Importar Excel / CSV de Guías a Devolución", fontWeight = FontWeight.Bold)
                         }
                     }
+
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            val path = AppNotificationHelper.generateAndDownloadExcelReport(context, deliveries)
+                            if (path.isNotBlank()) {
+                                Toast.makeText(context, "📊 ¡Manifiesto Excel CSV generado en Descargas con todos los cambios!", Toast.LENGTH_LONG).show()
+                            } else {
+                                Toast.makeText(context, "📊 Exportando Manifiesto Excel CSV...", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("📊 Descargar Excel CSV con Cambios", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -2050,11 +2069,27 @@ fun DeliveryCardItem(
 
             Text("📅 ${delivery.block}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
 
-            if (delivery.photoUrl.isNotBlank()) {
+            val parsedImageModel: Any? = remember(delivery.photoUrl) {
+                if (delivery.photoUrl.isBlank()) {
+                    null
+                } else if (delivery.photoUrl.contains("base64,")) {
+                    try {
+                        val pureBase64 = delivery.photoUrl.substringAfter("base64,")
+                        val bytes = android.util.Base64.decode(pureBase64, android.util.Base64.NO_WRAP)
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: delivery.photoUrl
+                    } catch (_: Exception) {
+                        delivery.photoUrl
+                    }
+                } else {
+                    delivery.photoUrl
+                }
+            }
+
+            if (parsedImageModel != null) {
                 Spacer(Modifier.height(4.dp))
                 Text("📷 Evidencia Fotográfica (Toca para ampliar):", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                 AsyncImage(
-                    model = delivery.photoUrl,
+                    model = parsedImageModel,
                     contentDescription = "Evidencia foto ampliable",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -2067,13 +2102,13 @@ fun DeliveryCardItem(
             }
 
             // DIÁLOGO PARA AMPLIAR FOTO
-            if (showPhotoZoomDialog) {
+            if (showPhotoZoomDialog && parsedImageModel != null) {
                 AlertDialog(
                     onDismissRequest = { showPhotoZoomDialog = false },
                     title = { Text("📷 Evidencia Fotográfica Ampliada", fontWeight = FontWeight.Bold) },
                     text = {
                         AsyncImage(
-                            model = delivery.photoUrl,
+                            model = parsedImageModel,
                             contentDescription = "Foto ampliada",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier

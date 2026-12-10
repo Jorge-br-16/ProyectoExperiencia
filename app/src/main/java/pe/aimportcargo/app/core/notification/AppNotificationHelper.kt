@@ -97,6 +97,37 @@ object AppNotificationHelper {
         }
     }
 
+    fun generateAndDownloadExcelReport(context: Context, deliveries: List<pe.aimportcargo.app.feature.courier.Delivery>): String {
+        return try {
+            val sb = StringBuilder()
+            sb.append("GUIA_TRACKING,CLIENTE,DNI,TELEFONO,DIRECCION,DISTRITO,REGION,BLOQUE,ESTADO,TIPO_OPERACION,PRENDA_SKU,TIPO_PRENDA\n")
+
+            deliveries.forEach { d ->
+                val cleanName = d.clientName.replace(",", " ")
+                val cleanAddr = d.address.replace(",", " ")
+                sb.append("${d.trackingCode},$cleanName,${d.dniCliente},${d.phone},$cleanAddr,${d.district},${d.region},${d.block},${d.status},${d.tipoOperacion},${d.codigoPrenda},${d.tipoPrenda}\n")
+            }
+
+            val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            if (!downloadsDir.exists()) downloadsDir.mkdirs()
+            val csvFile = File(downloadsDir, "Manifiesto_Actualizado_AIC_${System.currentTimeMillis()}.csv")
+            FileOutputStream(csvFile).use { out ->
+                out.write(sb.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            showDeliveryNotification(
+                context = context,
+                trackingCode = "MANIFIESTO_EXCEL",
+                clientName = "Exportación de Datos",
+                status = "Archivo Excel CSV generado con los cambios realizados"
+            )
+
+            csvFile.absolutePath
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
     fun generateFallbackEvidenceBitmap(trackingCode: String, clientName: String): String {
         return try {
             val bitmap = Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888)
