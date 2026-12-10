@@ -602,20 +602,17 @@ fun CourierHomeScreen(
         }
     }
 
-    // Conteos por estado
+    // Conteos e Invariantes Estrictos por Estado
     val deliveredList = deliveries.filter { it.status == "Entregado" }
     val failedList = deliveries.filter { it.status == "Fallida" }
-    val inRouteList = deliveries.filter {
-        it.status == "En Ruta" ||
-        it.status == "Pendiente" ||
-        it.status == "Devolucion" ||
-        it.tipoOperacion != "Entrega Estándar"
-    }
+    val inRouteList = deliveries.filter { it.status != "Entregado" && it.status != "Fallida" }
     val returnList = deliveries.filter {
-        it.status == "Devolucion" ||
-        it.tipoOperacion == "Canje" ||
-        it.tipoOperacion == "Cambio" ||
-        it.tipoOperacion == "Devolución"
+        it.status != "Entregado" && (
+            it.status == "Devolucion" ||
+            it.tipoOperacion == "Canje" ||
+            it.tipoOperacion == "Cambio" ||
+            it.tipoOperacion == "Devolución"
+        )
     }
 
     val isDevolucionUser = userRoleState.contains("devolucion", ignoreCase = true)
@@ -728,6 +725,18 @@ fun CourierHomeScreen(
                                 modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                             )
                         }
+                    }
+                    item {
+                        NavigationDrawerItem(
+                            label = { Text("Seguimiento y Control CRM (${deliveries.size})", fontWeight = FontWeight.Bold) },
+                            selected = activeModule == "seguimiento",
+                            icon = { Icon(Icons.Default.TableChart, contentDescription = null, tint = BrandPrimaryBlue) },
+                            onClick = {
+                                activeModule = "seguimiento"
+                                coroutineScope.launch { drawerState.close() }
+                            },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
                     }
                     item {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -978,6 +987,17 @@ fun CourierHomeScreen(
                             },
                             onPhotoUpdate = { delivery, newPhoto ->
                                 updateDeliveryPhotoInFirestore(deliveries, delivery, newPhoto)
+                            }
+                        )
+                    }
+                    "seguimiento" -> {
+                        CourierTrackingCrmView(
+                            deliveries = deliveries,
+                            onImportExcel = {
+                                excelPickerLauncher.launch(arrayOf("*/*"))
+                            },
+                            onStatusChange = { delivery, newStatus ->
+                                updateDeliveryStatusInFirestore(deliveries, delivery, newStatus, context)
                             }
                         )
                     }
@@ -2742,4 +2762,227 @@ fun AddDeliveryModal(
             }
         }
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CourierTrackingCrmView(
+    deliveries: List<Delivery>,
+    onImportExcel: () -> Unit,
+    onStatusChange: (Delivery, String) -> Unit
+) {
+    val context = LocalContext.current
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedCampaign by remember { mutableStateOf("Campaña Leonisa / C2017 HUANUCO-UCAYALI") }
+    var expandedCampaignCombo by remember { mutableStateOf(false) }
+    val campaignsList = listOf(
+        "Campaña Leonisa / C2017 HUANUCO-UCAYALI",
+        "Campaña San Martín - Tarapoto",
+        "Campaña Chiclayo - Lambayeque",
+        "Campaña Chachapoyas - Amazonas",
+        "Todas las Campañas"
+    )
+
+    val totalCount = deliveries.size
+    val completedCount = deliveries.count { it.status == "Entregado" }
+    val pendingCount = totalCount - completedCount
+
+    val filteredList = deliveries.filter { d ->
+        d.trackingCode.contains(searchQuery, ignoreCase = true) ||
+        d.clientName.contains(searchQuery, ignoreCase = true) ||
+        d.district.contains(searchQuery, ignoreCase = true)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // ENCABEZADO TITULO DE CAMPAÑA CRM Y SELECTOR
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(16.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Seguimiento y Control CRM en Tiempo Real", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BrandPrimaryBlue)
+
+                ExposedDropdownMenuBox(
+                    expanded = expandedCampaignCombo,
+                    onExpandedChange = { expandedCampaignCombo = !expandedCampaignCombo }
+                ) {
+                    OutlinedTextField(
+                        value = selectedCampaign,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Campaña Seleccionada") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCampaignCombo) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expandedCampaignCombo,
+                        onDismissRequest = { expandedCampaignCombo = false }
+                    ) {
+                        campaignsList.forEach { camp ->
+                            DropdownMenuItem(
+                                text = { Text(camp, fontWeight = FontWeight.Bold) },
+                                onClick = {
+                                    selectedCampaign = camp
+                                    expandedCampaignCombo = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // METRICAS ESTILO CRM WEB (Total Pedidos, Entregados, Faltantes)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFF1E293B),
+                modifier = Modifier.weight(1f)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Total Pedidos", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    Text("$totalCount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFF2E7D32),
+                modifier = Modifier.weight(1f)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Entregados", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    Text("$completedCount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFE65100),
+                modifier = Modifier.weight(1f)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Faltantes", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    Text("$pendingCount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+        }
+
+        // ACCIONES RAPIDAS OPERATIVAS CRM
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Acciones Operativas de Campaña", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onImportExcel,
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandPrimaryBlue),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Importar Excel", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    }
+
+                    Button(
+                        onClick = {
+                            val path = AppNotificationHelper.generateAndDownloadExcelReport(context, deliveries)
+                            if (path.isNotBlank()) {
+                                Toast.makeText(context, "📊 ¡Manifiesto Excel CSV exportado!", Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Exportar CSV", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // BARRA DE BÚSQUEDA
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = { Text("Buscar por N° Guía, Cliente o Distrito") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandPrimaryBlue) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Limpiar")
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true
+        )
+
+        // TABLA Y LISTA COMPLETA DE SEGUIMIENTO EN TIEMPO REAL
+        Text("📦 Lista de Pedidos en Seguimiento (${filteredList.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+        if (filteredList.isEmpty()) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("No hay pedidos registrados en esta campaña.", fontWeight = FontWeight.SemiBold)
+                    Text("Sube una hoja de guía Excel para mapear pedidos.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                }
+            }
+        } else {
+            filteredList.forEach { d ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(14.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(d.trackingCode, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (d.status == "Entregado") Color(0xFF2E7D32).copy(alpha = 0.15f) else Color(0xFFE65100).copy(alpha = 0.15f)
+                            ) {
+                                Text(
+                                    text = d.status,
+                                    color = if (d.status == "Entregado") Color(0xFF2E7D32) else Color(0xFFE65100),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+
+                        Text("Solicitante: ${d.clientName} (DNI: ${d.dniCliente.ifBlank { "N/A" }})", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        Text("Dirección: ${d.address} (${d.district} - ${d.region})", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(onClick = { onStatusChange(d, "Entregado") }) {
+                                Text("Entregar", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
