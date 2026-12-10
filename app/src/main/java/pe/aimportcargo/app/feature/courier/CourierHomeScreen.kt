@@ -17,10 +17,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.mutableFloatStateOf
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -475,6 +481,9 @@ fun CourierHomeScreen(
     var userRoleState by remember { mutableStateOf(userRole) }
     var userNombreState by remember { mutableStateOf(courierName) }
 
+    var fabOffsetX by remember { mutableFloatStateOf(0f) }
+    var fabOffsetY by remember { mutableFloatStateOf(0f) }
+
     // Escuchador en tiempo real del rol y datos del usuario desde Firestore
     LaunchedEffect(currentUser) {
         if (currentUser != null) {
@@ -869,15 +878,27 @@ fun CourierHomeScreen(
             },
             floatingActionButton = {
                 if (activeModule == "dashboard") {
-                    FloatingActionButton(
-                        onClick = { showAddDialog = true },
-                        containerColor = BrandPrimaryBlue,
-                        contentColor = Color.White
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(fabOffsetX.roundToInt(), fabOffsetY.roundToInt()) }
+                            .pointerInput(Unit) {
+                                detectDragGestures { change, dragAmount ->
+                                    change.consume()
+                                    fabOffsetX += dragAmount.x
+                                    fabOffsetY += dragAmount.y
+                                }
+                            }
                     ) {
-                        Row(modifier = Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Add, contentDescription = "Subir Entrega")
-                            Spacer(Modifier.width(8.dp))
-                            Text("Subir Entrega", fontWeight = FontWeight.Bold)
+                        FloatingActionButton(
+                            onClick = { showAddDialog = true },
+                            containerColor = BrandPrimaryBlue,
+                            contentColor = Color.White
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Add, contentDescription = "Subir Entrega")
+                                Spacer(Modifier.width(8.dp))
+                                Text("Subir Entrega 🖐️", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
@@ -2801,6 +2822,8 @@ fun CourierTrackingCrmView(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCampaign by remember { mutableStateOf("Campaña Leonisa / C2017 HUANUCO-UCAYALI") }
     var expandedCampaignCombo by remember { mutableStateOf(false) }
+    var showDeliveryConfirmModal by remember { mutableStateOf(false) }
+    var targetDeliveryForConfirm by remember { mutableStateOf<Delivery?>(null) }
     val campaignsList = listOf(
         "Campaña Leonisa / C2017 HUANUCO-UCAYALI",
         "Campaña San Martín - Tarapoto",
@@ -3002,13 +3025,61 @@ fun CourierTrackingCrmView(
                         Text("Dirección: ${d.address} (${d.district} - ${d.region})", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedButton(onClick = { onStatusChange(d, "Entregado") }) {
-                                Text("Entregar", style = MaterialTheme.typography.bodySmall)
+                            Button(
+                                onClick = {
+                                    targetDeliveryForConfirm = d
+                                    showDeliveryConfirmModal = true
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                            ) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Entregar", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showDeliveryConfirmModal && targetDeliveryForConfirm != null) {
+        val d = targetDeliveryForConfirm!!
+        AlertDialog(
+            onDismissRequest = { showDeliveryConfirmModal = false },
+            title = { Text("✅ Confirmar Entrega Definitiva", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Guía: ${d.trackingCode}", fontWeight = FontWeight.Bold, color = BrandPrimaryBlue)
+                    Text("Cliente: ${d.clientName} (DNI: ${d.dniCliente.ifBlank { "N/A" }})", style = MaterialTheme.typography.bodySmall)
+                    Text("Dirección: ${d.address} (${d.district})", style = MaterialTheme.typography.bodySmall)
+
+                    HorizontalDivider()
+
+                    if (d.photoUrl.isNotBlank()) {
+                        Text("📷 Evidencia fotográfica adjunta ✓", style = MaterialTheme.typography.bodySmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                    } else {
+                        Text("⚠️ Atención: Se confirmará la entrega en el sistema CRM.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFE65100))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onStatusChange(d, "Entregado")
+                        showDeliveryConfirmModal = false
+                        Toast.makeText(context, "📦 ¡Pedido ${d.trackingCode} entregado con éxito!", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                ) {
+                    Text("Confirmar Entrega")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeliveryConfirmModal = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
