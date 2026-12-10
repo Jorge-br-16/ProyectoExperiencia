@@ -987,6 +987,9 @@ fun CourierHomeScreen(
                             },
                             onPhotoUpdate = { delivery, newPhoto ->
                                 updateDeliveryPhotoInFirestore(deliveries, delivery, newPhoto)
+                            },
+                            onImportExcel = {
+                                excelPickerLauncher.launch(arrayOf("*/*"))
                             }
                         )
                     }
@@ -1399,6 +1402,29 @@ fun CourierDashboardView(
                 badgeCount = returnCount,
                 icon = Icons.Default.Inventory2,
                 iconColor = Color(0xFF0288D1),
+                modifier = Modifier.weight(1f),
+                onVerClick = { onOpenModule("devolucion") }
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DashboardModuleCard(
+                title = "Seguimiento CRM",
+                badgeCount = deliveredCount + inRouteCount + failedCount + returnCount,
+                icon = Icons.Default.TableChart,
+                iconColor = BrandPrimaryBlue,
+                modifier = Modifier.weight(1f),
+                onVerClick = { onOpenModule("seguimiento") }
+            )
+
+            DashboardModuleCard(
+                title = "Logística Inversa",
+                badgeCount = returnCount,
+                icon = Icons.Default.Inventory2,
+                iconColor = Color(0xFFE65100),
                 modifier = Modifier.weight(1f),
                 onVerClick = { onOpenModule("devolucion") }
             )
