@@ -2907,26 +2907,45 @@ fun CourierTrackingCrmView(
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
-    var selectedCampaign by remember { mutableStateOf("Campaña Leonisa / C2017 HUANUCO-UCAYALI") }
     var expandedCampaignCombo by remember { mutableStateOf(false) }
     var showDeliveryConfirmModal by remember { mutableStateOf(false) }
     var targetDeliveryForConfirm by remember { mutableStateOf<Delivery?>(null) }
-    val campaignsList = listOf(
-        "Campaña Leonisa / C2017 HUANUCO-UCAYALI",
-        "Campaña San Martín - Tarapoto",
-        "Campaña Chiclayo - Lambayeque",
-        "Campaña Chachapoyas - Amazonas",
-        "Todas las Campañas"
-    )
 
     val totalCount = deliveries.size
     val completedCount = deliveries.count { it.status == "Entregado" }
     val pendingCount = totalCount - completedCount
 
+    val dynamicCampaignsList = remember(deliveries) {
+        val importedRegions = deliveries.map { it.region }.filter { it.isNotBlank() }.distinct()
+        if (importedRegions.isEmpty()) {
+            listOf("Ninguna Campaña Cargada (Sube un Excel)")
+        } else {
+            val list = mutableListOf("Todas las Campañas ($totalCount pedidos)")
+            importedRegions.forEach { reg ->
+                val regCount = deliveries.count { it.region == reg }
+                list.add("Campaña $reg ($regCount pedidos)")
+            }
+            list
+        }
+    }
+
+    var selectedCampaign by remember(dynamicCampaignsList) {
+        mutableStateOf(dynamicCampaignsList.first())
+    }
+
     val filteredList = deliveries.filter { d ->
-        d.trackingCode.contains(searchQuery, ignoreCase = true) ||
-        d.clientName.contains(searchQuery, ignoreCase = true) ||
-        d.district.contains(searchQuery, ignoreCase = true)
+        val matchesSearch = d.trackingCode.contains(searchQuery, ignoreCase = true) ||
+                d.clientName.contains(searchQuery, ignoreCase = true) ||
+                d.district.contains(searchQuery, ignoreCase = true)
+
+        val matchesCampaign = if (selectedCampaign.startsWith("Todas") || selectedCampaign.startsWith("Ninguna")) {
+            true
+        } else {
+            val regionInCampaign = selectedCampaign.substringAfter("Campaña ").substringBefore(" (")
+            d.region.contains(regionInCampaign, ignoreCase = true)
+        }
+
+        matchesSearch && matchesCampaign
     }
 
     Column(
@@ -2962,7 +2981,7 @@ fun CourierTrackingCrmView(
                         expanded = expandedCampaignCombo,
                         onDismissRequest = { expandedCampaignCombo = false }
                     ) {
-                        campaignsList.forEach { camp ->
+                        dynamicCampaignsList.forEach { camp ->
                             DropdownMenuItem(
                                 text = { Text(camp, fontWeight = FontWeight.Bold) },
                                 onClick = {
