@@ -1022,6 +1022,14 @@ fun CourierHomeScreen(
                             }
                         )
                     }
+                    "logistica_inversa" -> {
+                        CourierReverseLogisticsView(
+                            deliveries = deliveries,
+                            onStatusChange = { delivery, newStatus ->
+                                updateDeliveryStatusInFirestore(deliveries, delivery, newStatus, context)
+                            }
+                        )
+                    }
                     "notificaciones" -> {
                         CourierNotificationsView(deliveries = deliveries)
                     }
@@ -1417,7 +1425,7 @@ fun CourierDashboardView(
                     icon = Icons.Default.Inventory2,
                     iconColor = Color(0xFFE65100),
                     modifier = Modifier.fillMaxWidth(0.5f),
-                    onVerClick = { onOpenModule("devolucion") }
+                    onVerClick = { onOpenModule("logistica_inversa") }
                 )
             }
         } else if (isSupervisor) {
@@ -3156,6 +3164,261 @@ fun CourierTrackingCrmView(
             },
             dismissButton = {
                 TextButton(onClick = { showDeliveryConfirmModal = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CourierReverseLogisticsView(
+    deliveries: List<Delivery>,
+    onStatusChange: (Delivery, String) -> Unit
+) {
+    val context = LocalContext.current
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedReasonFilter by remember { mutableStateOf("Todos los Motivos") }
+    var expandedReasonCombo by remember { mutableStateOf(false) }
+    var showReDispatchDialog by remember { mutableStateOf(false) }
+    var targetDeliveryForReDispatch by remember { mutableStateOf<Delivery?>(null) }
+    var reDispatchNotes by remember { mutableStateOf("") }
+
+    val reasonsList = listOf(
+        "Todos los Motivos",
+        "Talla equivocada / Le queda grande o chica",
+        "Producto no solicitado / Error de despacho",
+        "Defecto de fábrica / Prenda dañada",
+        "Canje por otro modelo"
+    )
+
+    // FILTRO EXCLUSIVO DE LOGÍSTICA INVERSA (Canjes, Cambios de Talla, Retornos Post-Venta)
+    val reverseList = deliveries.filter {
+        it.tipoOperacion == "Canje" ||
+        it.tipoOperacion == "Cambio" ||
+        it.tipoOperacion == "Devolución" ||
+        it.status == "Devolucion"
+    }.filter { d ->
+        d.trackingCode.contains(searchQuery, ignoreCase = true) ||
+        d.clientName.contains(searchQuery, ignoreCase = true) ||
+        d.district.contains(searchQuery, ignoreCase = true)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // CABECERA DESTACADA EXCLUSIVA
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(16.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("🔄 Módulo Especializado de Logística Inversa", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF673AB7))
+                Text("Gestión post-venta de cambios de talla, prendas rehusadas y generación de reenvíos como nuevo manifiesto.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            }
+        }
+
+        // BARRAS DE MÉTRICAS EXCLUSIVAS
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFF673AB7),
+                modifier = Modifier.weight(1f)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Solicitudes Retorno", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    Text("${reverseList.size}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFE65100),
+                modifier = Modifier.weight(1f)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Reenvíos Generados", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    Text("${reverseList.count { it.notes.contains("Reenvío") }}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+        }
+
+        // COMBO DE MOTIVOS DE CAMBIO / RETORNO POST-VENTA
+        ExposedDropdownMenuBox(
+            expanded = expandedReasonCombo,
+            onExpandedChange = { expandedReasonCombo = !expandedReasonCombo }
+        ) {
+            OutlinedTextField(
+                value = selectedReasonFilter,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Filtrar por Motivo de Logística Inversa") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedReasonCombo) },
+                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = expandedReasonCombo,
+                onDismissRequest = { expandedReasonCombo = false }
+            ) {
+                reasonsList.forEach { r ->
+                    DropdownMenuItem(
+                        text = { Text(r, fontWeight = FontWeight.SemiBold) },
+                        onClick = {
+                            selectedReasonFilter = r
+                            expandedReasonCombo = false
+                        }
+                    )
+                }
+            }
+        }
+
+        // BÚSQUEDA POR CÓDIGO / CLIENTE
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = { Text("Buscar por N° Guía, Cliente o Distrito") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF673AB7)) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true
+        )
+
+        // LISTA DE SOLICITUDES POST-VENTA Y BOTONES EXCLUSIVOS
+        Text("📦 Solicitudes de Logística Inversa (${reverseList.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+        if (reverseList.isEmpty()) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("No hay solicitudes de cambios o retornos pendientes.", fontWeight = FontWeight.SemiBold)
+                    Text("Los canjes y cambios registrados por repartidores aparecerán aquí.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                }
+            }
+        } else {
+            reverseList.forEach { d ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(14.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Guía: ${d.trackingCode}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFF673AB7).copy(alpha = 0.15f)) {
+                                Text(d.tipoOperacion, color = Color(0xFF673AB7), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                            }
+                        }
+
+                        Text("Cliente: ${d.clientName} (DNI: ${d.dniCliente.ifBlank { "N/A" }})", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                        Text("Prenda / SKU: ${d.tipoPrenda} (${d.codigoPrenda.ifBlank { "SKU-N/A" }})", style = MaterialTheme.typography.bodySmall, color = BrandPrimaryBlue)
+                        Text("Dirección: ${d.address} (${d.district})", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+
+                        HorizontalDivider()
+
+                        // ACCIONES EXCLUSIVAS DE LOGÍSTICA INVERSA
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    targetDeliveryForReDispatch = d
+                                    showReDispatchDialog = true
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF673AB7)),
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Reenviar Manifiesto", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                            }
+
+                            Button(
+                                onClick = {
+                                    val message = "Hola ${d.clientName}, le notificamos que su solicitud de ${d.tipoOperacion} para la prenda ${d.tipoPrenda} ha sido procesada en Logística Inversa A Import Cargo."
+                                    val url = "https://api.whatsapp.com/send?phone=${d.phone}&text=${Uri.encode(message)}"
+                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(Icons.Default.QuestionAnswer, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Notificar Cliente", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // DIÁLOGO EXCLUSIVO PARA GENERAR ORDEN DE REENVÍO COMO MANIFIESTO
+    if (showReDispatchDialog && targetDeliveryForReDispatch != null) {
+        val d = targetDeliveryForReDispatch!!
+        AlertDialog(
+            onDismissRequest = { showReDispatchDialog = false },
+            title = { Text("🔄 Generar Reenvío como Nuevo Manifiesto", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Guía Original: ${d.trackingCode} · ${d.tipoOperacion}", fontWeight = FontWeight.Bold, color = BrandPrimaryBlue)
+                    Text("Cliente: ${d.clientName} (DNI: ${d.dniCliente.ifBlank { "N/A" }})", style = MaterialTheme.typography.bodySmall)
+                    Text("Prenda Actual: ${d.tipoPrenda} (${d.codigoPrenda})", style = MaterialTheme.typography.bodySmall)
+
+                    HorizontalDivider()
+
+                    OutlinedTextField(
+                        value = reDispatchNotes,
+                        onValueChange = { reDispatchNotes = it },
+                        label = { Text("Observaciones / Nueva Talla o Modelo") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        try {
+                            val newTracking = "AIC-RE-${(1000..9999).random()}"
+                            val newMap = hashMapOf(
+                                "trackingCode" to newTracking,
+                                "clientName" to d.clientName,
+                                "phone" to d.phone,
+                                "address" to d.address,
+                                "district" to d.district,
+                                "region" to d.region,
+                                "originAddress" to "Almacén Central (Av. Argentina 1450, Lima)",
+                                "block" to d.block,
+                                "status" to "En Ruta",
+                                "photoUrl" to "",
+                                "notes" to "Reenvío Logística Inversa de ${d.trackingCode}. $reDispatchNotes",
+                                "tipoOperacion" to "Cambio",
+                                "dniCliente" to d.dniCliente,
+                                "codigoPrenda" to d.codigoPrenda,
+                                "tipoPrenda" to d.tipoPrenda,
+                                "fechaCreacion" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                            )
+                            FirebaseFirestore.getInstance().collection("entregas").document(newTracking).set(newMap)
+                        } catch (_: Exception) { }
+                        showReDispatchDialog = false
+                        Toast.makeText(context, "🔄 ¡Nueva orden de reenvío generada exitosamente en el sistema!", Toast.LENGTH_LONG).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF673AB7))
+                ) {
+                    Text("Generar Reenvío")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReDispatchDialog = false }) {
                     Text("Cancelar")
                 }
             }
