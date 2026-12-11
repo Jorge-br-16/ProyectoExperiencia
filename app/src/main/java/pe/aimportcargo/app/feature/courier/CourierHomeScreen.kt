@@ -558,7 +558,8 @@ fun CourierHomeScreen(
                     "region" to row.region,
                     "originAddress" to "Almacén Central (Av. Argentina 1450, Lima)",
                     "block" to "Bloque 1 (Mañana 08:00 - 12:00)",
-                    "status" to "Devolucion",
+                    "status" to "Pendiente",
+                    "tipoOperacion" to "Entrega Estándar",
                     "photoUrl" to "",
                     "notes" to "Importado desde Excel con datos completos",
                     "courierUid" to (currentUser?.uid ?: "")
@@ -611,17 +612,14 @@ fun CourierHomeScreen(
         }
     }
 
-    // Conteos e Invariantes Estrictos por Estado
+    // Conteos e Invariantes Estrictos por Estado (Exclusión total de registros de Excel estándar en Devolución)
     val deliveredList = deliveries.filter { it.status == "Entregado" }
     val failedList = deliveries.filter { it.status == "Fallida" }
     val inRouteList = deliveries.filter { it.status != "Entregado" && it.status != "Fallida" }
     val returnList = deliveries.filter {
-        it.status != "Entregado" && (
-            it.status == "Devolucion" ||
-            it.tipoOperacion == "Canje" ||
-            it.tipoOperacion == "Cambio" ||
-            it.tipoOperacion == "Devolución"
-        )
+        it.status != "Entregado" &&
+        it.tipoOperacion != "Entrega Estándar" &&
+        (it.status == "Devolucion" || it.tipoOperacion == "Devolución" || it.tipoOperacion == "Canje" || it.tipoOperacion == "Cambio")
     }
 
     val isDevolucionUser = userRoleState.contains("devolucion", ignoreCase = true)
