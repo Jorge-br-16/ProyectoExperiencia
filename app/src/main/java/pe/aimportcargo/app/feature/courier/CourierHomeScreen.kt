@@ -3130,17 +3130,38 @@ fun CourierTrackingCrmView(
                         Text("Solicitante: ${d.clientName} (DNI: ${d.dniCliente.ifBlank { "N/A" }})", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                         Text("Dirección: ${d.address} (${d.district} - ${d.region})", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
 
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Button(
+                                onClick = {
+                                    val phoneNum = if (d.phone.isNotBlank()) d.phone else "51999999999"
+                                    val message = "Hola ${d.clientName}, le saluda A Import Cargo. Le notificamos respecto al seguimiento de su pedido ${d.trackingCode} con estado actual: ${d.status}."
+                                    val url = "https://api.whatsapp.com/send?phone=$phoneNum&text=${Uri.encode(message)}"
+                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.QuestionAnswer, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Notificar WhatsApp", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                            }
+
+                            OutlinedButton(
                                 onClick = {
                                     targetDeliveryForConfirm = d
                                     showDeliveryConfirmModal = true
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Entregar", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                Text("Ver Tracking", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -3153,37 +3174,32 @@ fun CourierTrackingCrmView(
         val d = targetDeliveryForConfirm!!
         AlertDialog(
             onDismissRequest = { showDeliveryConfirmModal = false },
-            title = { Text("✅ Confirmar Entrega Definitiva", fontWeight = FontWeight.Bold) },
+            title = { Text("🔍 Audit & Tracking de Pedido", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Guía: ${d.trackingCode}", fontWeight = FontWeight.Bold, color = BrandPrimaryBlue)
+                    Text("Guía de Seguimiento: ${d.trackingCode}", fontWeight = FontWeight.Bold, color = BrandPrimaryBlue)
+                    Text("Tipo de Operación: ${d.tipoOperacion}", fontWeight = FontWeight.Bold)
                     Text("Cliente: ${d.clientName} (DNI: ${d.dniCliente.ifBlank { "N/A" }})", style = MaterialTheme.typography.bodySmall)
-                    Text("Dirección: ${d.address} (${d.district})", style = MaterialTheme.typography.bodySmall)
+                    Text("Dirección: ${d.address} (${d.district} - ${d.region})", style = MaterialTheme.typography.bodySmall)
+                    Text("Estado Actual: ${d.status}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
 
                     HorizontalDivider()
 
                     if (d.photoUrl.isNotBlank()) {
-                        Text("📷 Evidencia fotográfica adjunta ✓", style = MaterialTheme.typography.bodySmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                        Text("📷 Evidencia fotográfica registrada ✓", style = MaterialTheme.typography.bodySmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
                     } else {
-                        Text("⚠️ Atención: Se confirmará la entrega en el sistema CRM.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFE65100))
+                        Text("⏳ Evidencia fotográfica pendiente de captura por el repartidor.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFE65100))
                     }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onStatusChange(d, "Entregado")
                         showDeliveryConfirmModal = false
-                        Toast.makeText(context, "📦 ¡Pedido ${d.trackingCode} entregado con éxito!", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimaryBlue)
                 ) {
-                    Text("Confirmar Entrega")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeliveryConfirmModal = false }) {
-                    Text("Cancelar")
+                    Text("Cerrar Audit")
                 }
             }
         )
