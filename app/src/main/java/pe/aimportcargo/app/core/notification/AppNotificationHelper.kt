@@ -97,6 +97,101 @@ object AppNotificationHelper {
         }
     }
 
+    fun generateAndDownloadReturnManifestPdf(
+        context: Context,
+        trackingCode: String,
+        clientName: String,
+        address: String,
+        district: String,
+        region: String,
+        tipoPrenda: String,
+        codigoPrenda: String,
+        dniCliente: String
+    ): String {
+        return try {
+            val pdfDocument = android.graphics.pdf.PdfDocument()
+            val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create()
+            val page = pdfDocument.startPage(pageInfo)
+            val canvas = page.canvas
+
+            val titlePaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.parseColor("#E65100")
+                textSize = 18f
+                isFakeBoldText = true
+            }
+
+            val headerPaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.DKGRAY
+                textSize = 12f
+                isFakeBoldText = true
+            }
+
+            val textPaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.BLACK
+                textSize = 11f
+            }
+
+            var yPos = 50f
+
+            canvas.drawText("A IMPORT CARGO · MANIFIESTO OFICIAL DE DEVOLUCIÓN DE PRENDA", 40f, yPos, titlePaint)
+            yPos += 22f
+            canvas.drawText("Recepción en Almacén & Control de Calidad · Imprenta Oficial", 40f, yPos, headerPaint)
+            yPos += 18f
+            val paint = android.graphics.Paint().apply {
+                color = android.graphics.Color.LTGRAY
+                strokeWidth = 2f
+            }
+            canvas.drawLine(40f, yPos, 555f, yPos, paint)
+            yPos += 28f
+
+            val manifestCode = "MAN-DEV-${(1000..9999).random()}"
+            canvas.drawText("CÓDIGO MANIFIESTO DE DEVOLUCIÓN: $manifestCode", 40f, yPos, headerPaint)
+            yPos += 20f
+            canvas.drawText("Guía de Origen: $trackingCode", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Cliente / Solicitante: $clientName (DNI: ${if (dniCliente.isNotBlank()) dniCliente else "N/A"})", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Prenda / SKU Devuelto: $tipoPrenda ($codigoPrenda)", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Ubicación Origen Retorno: $district - $region", 40f, yPos, textPaint)
+            yPos += 18f
+            canvas.drawText("Destino de Almacén: Almacén Central Lima (Av. Argentina 1450, Lima)", 40f, yPos, textPaint)
+
+            yPos += 20f
+            canvas.drawLine(40f, yPos, 555f, yPos, paint)
+            yPos += 45f
+
+            canvas.drawText("SECCIÓN DE AUDITORÍA Y REGISTRO EN ALMACÉN LIMA", 40f, yPos, headerPaint)
+            yPos += 55f
+            canvas.drawLine(60f, yPos, 250f, yPos, paint)
+            canvas.drawLine(320f, yPos, 510f, yPos, paint)
+            yPos += 15f
+            canvas.drawText("Firma del Auditor Almacén", 75f, yPos, textPaint)
+            canvas.drawText("Firma Gestor de Devoluciones", 330f, yPos, textPaint)
+
+            pdfDocument.finishPage(page)
+
+            val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            if (!downloadsDir.exists()) downloadsDir.mkdirs()
+            val pdfFile = File(downloadsDir, "Manifiesto_Devolucion_${trackingCode}.pdf")
+            FileOutputStream(pdfFile).use { out ->
+                pdfDocument.writeTo(out)
+            }
+            pdfDocument.close()
+
+            showDeliveryNotification(
+                context = context,
+                trackingCode = manifestCode,
+                clientName = clientName,
+                status = "Manifiesto de Devolución PDF Generado"
+            )
+
+            pdfFile.absolutePath
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
     fun generateAndDownloadExcelReport(context: Context, deliveries: List<pe.aimportcargo.app.feature.courier.Delivery>): String {
         return try {
             val sb = StringBuilder()
