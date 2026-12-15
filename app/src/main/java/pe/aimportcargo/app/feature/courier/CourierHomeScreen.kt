@@ -3191,13 +3191,37 @@ fun CourierTrackingCrmView(
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        showDeliveryConfirmModal = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimaryBlue)
-                ) {
-                    Text("Cerrar Audit")
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = {
+                            AppNotificationHelper.showDeliveryNotification(
+                                context = context,
+                                trackingCode = d.trackingCode,
+                                clientName = d.clientName,
+                                status = "Alerta CRM: Notificado para Actualizar Estado"
+                            )
+                            try {
+                                FirebaseFirestore.getInstance().collection("entregas").document(d.id).update(
+                                    "notes", "Alerta CRM: Repartidor notificado para actualizar estado"
+                                )
+                            } catch (_: Exception) { }
+                            showDeliveryConfirmModal = false
+                            Toast.makeText(context, "🔔 ¡Alerta de actualización enviada al repartidor para la guía ${d.trackingCode}!", Toast.LENGTH_LONG).show()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("🔔 Notificar al Repartidor Actualizar Estado", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                    }
+
+                    TextButton(
+                        onClick = { showDeliveryConfirmModal = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Cerrar Tracking")
+                    }
                 }
             }
         )
