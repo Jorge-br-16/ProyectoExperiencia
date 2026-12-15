@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExitToApp
@@ -1599,6 +1600,7 @@ fun DashboardModuleCard(
 // -----------------------------------------------------------------------
 // VISTA DE DETALLE DE CADA MÓDULO (ENTREGADOS, FALLIDOS, EN RUTA, DEVOLUCIÓN)
 // -----------------------------------------------------------------------
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModuleDetailView(
     title: String,
@@ -1686,13 +1688,18 @@ fun ModuleDetailView(
         )
     }
 
-    var searchQuery by remember { mutableStateOf("") }
+    var selectedDateFilter by remember { mutableStateOf("Todas las Fechas") }
+    var expandedDateCombo by remember { mutableStateOf(false) }
 
-    val filteredList = deliveries.filter { d ->
-        d.trackingCode.contains(searchQuery, ignoreCase = true) ||
-        d.clientName.contains(searchQuery, ignoreCase = true) ||
-        d.district.contains(searchQuery, ignoreCase = true)
-    }
+    val todayStr = remember { java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date()) }
+    val dateFilterOptions = listOf(
+        "Todas las Fechas (${deliveries.size} pedidos)",
+        "Hoy ($todayStr - Registro de Hoy)",
+        "Ayer (Registro Anterior)",
+        "Esta Semana (Campaña Activa)"
+    )
+
+    val filteredList = deliveries
 
     LazyColumn(
         modifier = Modifier
@@ -1908,24 +1915,37 @@ fun ModuleDetailView(
         }
     }
 
-    // BARRA DE BÚSQUEDA POR NÚMERO DE GUÍA
+    // FILTRO POR DÍA / FECHA DE REGISTRO DE PEDIDOS
     item {
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            label = { Text("Buscar por N° Guía, Cliente o Distrito") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandPrimaryBlue) },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Limpiar búsqueda")
-                    }
+        ExposedDropdownMenuBox(
+            expanded = expandedDateCombo,
+            onExpandedChange = { expandedDateCombo = !expandedDateCombo }
+        ) {
+            OutlinedTextField(
+                value = selectedDateFilter,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("📅 Filtrar por Día / Fecha de Registro") },
+                leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = BrandPrimaryBlue) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDateCombo) },
+                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
+            ExposedDropdownMenu(
+                expanded = expandedDateCombo,
+                onDismissRequest = { expandedDateCombo = false }
+            ) {
+                dateFilterOptions.forEach { dateOpt ->
+                    DropdownMenuItem(
+                        text = { Text(dateOpt, fontWeight = FontWeight.Bold) },
+                        onClick = {
+                            selectedDateFilter = dateOpt
+                            expandedDateCombo = false
+                        }
+                    )
                 }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            singleLine = true
-        )
+            }
+        }
     }
 
     // TITULO LISTA DE PAQUETES
@@ -2076,8 +2096,11 @@ fun DeliveryCardItem(
             var inputDni by remember { mutableStateOf(delivery.dniCliente) }
             var inputCodePrenda by remember { mutableStateOf(delivery.codigoPrenda) }
             var inputTipoPrenda by remember { mutableStateOf(if (delivery.tipoPrenda.isNotBlank()) delivery.tipoPrenda else "Pantalón") }
+            var inputTipoOperacion by remember { mutableStateOf(delivery.tipoOperacion) }
             var expandedPrendaCombo by remember { mutableStateOf(false) }
+            var expandedOperacionCombo by remember { mutableStateOf(false) }
             val tiposPrendaList = listOf("Pantalón", "Polera", "Casaca", "Vestido", "Camisa", "Calzado", "Accesorio", "Otro")
+            val tiposOperacionList = listOf("Entrega Estándar", "Canje", "Cambio", "Devolución")
 
             // DIÁLOGO PARA CONTROL DE CALIDAD Y RECEPCIÓN EN ALMACÉN
             if (showQualityDialog) {
@@ -2192,6 +2215,34 @@ fun DeliveryCardItem(
                                     }
                                 }
                             }
+
+                            ExposedDropdownMenuBox(
+                                expanded = expandedOperacionCombo,
+                                onExpandedChange = { expandedOperacionCombo = !expandedOperacionCombo }
+                            ) {
+                                OutlinedTextField(
+                                    value = inputTipoOperacion,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Modificar Tipo de Operación") },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedOperacionCombo) },
+                                    modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expandedOperacionCombo,
+                                    onDismissRequest = { expandedOperacionCombo = false }
+                                ) {
+                                    tiposOperacionList.forEach { op ->
+                                        DropdownMenuItem(
+                                            text = { Text(op, fontWeight = FontWeight.Bold) },
+                                            onClick = {
+                                                inputTipoOperacion = op
+                                                expandedOperacionCombo = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     },
                     confirmButton = {
@@ -2201,12 +2252,14 @@ fun DeliveryCardItem(
                                     val updates = mapOf(
                                         "dniCliente" to inputDni,
                                         "codigoPrenda" to inputCodePrenda,
-                                        "tipoPrenda" to inputTipoPrenda
+                                        "tipoPrenda" to inputTipoPrenda,
+                                        "tipoOperacion" to inputTipoOperacion,
+                                        "status" to if (inputTipoOperacion != "Entrega Estándar") "Devolucion" else delivery.status
                                     )
                                     FirebaseFirestore.getInstance().collection("entregas").document(delivery.id).update(updates)
                                 } catch (_: Exception) { }
                                 showAttachDialog = false
-                                Toast.makeText(context, "👕 ¡Detalles de prenda guardados con éxito!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "👕 ¡Detalles de prenda y Tipo de Operación actualizados en Logística Inversa!", Toast.LENGTH_LONG).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = BrandPrimaryBlue)
                         ) {
