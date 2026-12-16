@@ -195,28 +195,27 @@ object AppNotificationHelper {
     fun generateAndDownloadExcelReport(context: Context, deliveries: List<pe.aimportcargo.app.feature.courier.Delivery>): String {
         return try {
             val sb = StringBuilder()
-            sb.append("CODIGO_TRACKING_SOLICITANTE,NOMBRE_SOLICITANTE,NUMERO_CELULAR,DNI_CLIENTE,DIRECCION_ENTREGA,DISTRITO,REGION,BLOQUE_HORARIO,ESTADO_ACTUAL,TIPO_OPERACION,PRENDA_SKU,TIPO_PRENDA\n")
+            // SOLAMENTE 2 COLUMNAS SOLICITADAS: CODIGO_SOLICITANTE, NUMERO_CELULAR
+            sb.append("CODIGO_SOLICITANTE,NUMERO_CELULAR\n")
 
             deliveries.forEach { d ->
-                val cleanCode = d.trackingCode.replace(",", " ")
-                val cleanName = d.clientName.replace(",", " ")
-                val cleanPhone = d.phone.replace(",", " ")
-                val cleanAddr = d.address.replace(",", " ")
-                sb.append("$cleanCode,$cleanName,$cleanPhone,${d.dniCliente},$cleanAddr,${d.district},${d.region},${d.block},${d.status},${d.tipoOperacion},${d.codigoPrenda},${d.tipoPrenda}\n")
+                val cleanCode = d.trackingCode.replace(",", " ").trim()
+                val cleanPhone = d.phone.replace(",", " ").trim()
+                sb.append("$cleanCode,$cleanPhone\n")
             }
 
             val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
             if (!downloadsDir.exists()) downloadsDir.mkdirs()
-            val csvFile = File(downloadsDir, "Manifiesto_Seguimiento_CRM_${System.currentTimeMillis()}.csv")
+            val csvFile = File(downloadsDir, "Solicitantes_CRM_${System.currentTimeMillis()}.csv")
             FileOutputStream(csvFile).use { out ->
                 out.write(sb.toString().toByteArray(Charsets.UTF_8))
             }
 
             showDeliveryNotification(
                 context = context,
-                trackingCode = "MANIFIESTO_CRM",
-                clientName = "Exportación CSV de Datos",
-                status = "Captura de Códigos y Celulares Realizada"
+                trackingCode = "EXPORT_CSV",
+                clientName = "Exportación CRM",
+                status = "Archivo CSV generado con Código de Solicitante y Celular"
             )
 
             csvFile.absolutePath

@@ -2985,9 +2985,7 @@ fun CourierTrackingCrmView(
     }
 
     val filteredList = deliveries.filter { d ->
-        val matchesSearch = d.trackingCode.contains(searchQuery, ignoreCase = true) ||
-                d.clientName.contains(searchQuery, ignoreCase = true) ||
-                d.district.contains(searchQuery, ignoreCase = true)
+        val matchesSearch = d.tipoOperacion != "Reenvío Logística Inversa" && !d.trackingCode.startsWith("AIC-RE-")
 
         val matchesCampaign = if (selectedCampaign.startsWith("Todas") || selectedCampaign.startsWith("Ninguna")) {
             true
@@ -3125,23 +3123,7 @@ fun CourierTrackingCrmView(
             }
         }
 
-        // BARRA DE BÚSQUEDA
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            label = { Text("Buscar por N° Guía, Cliente o Distrito") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandPrimaryBlue) },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Limpiar")
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            singleLine = true
-        )
+
 
         // TABLA Y LISTA COMPLETA DE SEGUIMIENTO EN TIEMPO REAL
         Text("📦 Lista de Pedidos en Seguimiento (${filteredList.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -3363,34 +3345,7 @@ fun CourierReverseLogisticsView(
             }
         }
 
-        // COMBO DE MOTIVOS DE CAMBIO / RETORNO POST-VENTA
-        ExposedDropdownMenuBox(
-            expanded = expandedReasonCombo,
-            onExpandedChange = { expandedReasonCombo = !expandedReasonCombo }
-        ) {
-            OutlinedTextField(
-                value = selectedReasonFilter,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Filtrar por Motivo de Logística Inversa") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedReasonCombo) },
-                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth()
-            )
-            ExposedDropdownMenu(
-                expanded = expandedReasonCombo,
-                onDismissRequest = { expandedReasonCombo = false }
-            ) {
-                reasonsList.forEach { r ->
-                    DropdownMenuItem(
-                        text = { Text(r, fontWeight = FontWeight.SemiBold) },
-                        onClick = {
-                            selectedReasonFilter = r
-                            expandedReasonCombo = false
-                        }
-                    )
-                }
-            }
-        }
+
 
         // BÚSQUEDA POR CÓDIGO / CLIENTE
         OutlinedTextField(
