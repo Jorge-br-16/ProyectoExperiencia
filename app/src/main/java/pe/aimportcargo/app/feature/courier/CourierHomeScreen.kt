@@ -3453,8 +3453,10 @@ fun CourierReverseLogisticsView(
 
                             Button(
                                 onClick = {
-                                    val message = "Hola ${d.clientName}, le notificamos que su solicitud de ${d.tipoOperacion} para la prenda ${d.tipoPrenda} ha sido procesada en Logística Inversa A Import Cargo."
-                                    val url = "https://api.whatsapp.com/send?phone=${d.phone}&text=${Uri.encode(message)}"
+                                    val phoneNum = if (d.phone.isNotBlank()) d.phone else "51999999999"
+                                    val opUpper = d.tipoOperacion.uppercase()
+                                    val message = "Hola ${d.clientName}, A Import Cargo le notifica que se ha realizado exitosamente el MANIFIESTO OFICIAL DE $opUpper para su pedido ${d.trackingCode} (Prenda: ${d.tipoPrenda}). Su solicitud ha sido procesada."
+                                    val url = "https://api.whatsapp.com/send?phone=$phoneNum&text=${Uri.encode(message)}"
                                     try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
