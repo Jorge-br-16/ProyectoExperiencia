@@ -93,6 +93,22 @@ fun LoginScreen(
     var showTruckLoadingScreen by remember { mutableStateOf(false) }
     var pendingRole by remember { mutableStateOf("") }
 
+    var failedAttempts by remember { mutableIntStateOf(0) }
+    var isLockedOut by remember { mutableStateOf(false) }
+    var lockoutSecondsLeft by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(isLockedOut) {
+        if (isLockedOut) {
+            lockoutSecondsLeft = 30
+            while (lockoutSecondsLeft > 0) {
+                delay(1000)
+                lockoutSecondsLeft--
+            }
+            isLockedOut = false
+            failedAttempts = 0
+        }
+    }
+
     // PANTALLA DE CARGA DEL CAMIÓN GIRANDO AL INICIAR SESIÓN / REGISTRARSE
     if (showTruckLoadingScreen) {
         val infiniteTransition = rememberInfiniteTransition()
@@ -373,6 +389,11 @@ fun LoginScreen(
 
                     Button(
                         onClick = {
+                            if (isLockedOut) {
+                                errorMessage = "⚠️ Bloqueo de seguridad activo. Espera ${lockoutSecondsLeft}s antes de reintentar."
+                                return@Button
+                            }
+
                             errorMessage = null
                             successMessage = null
 
@@ -396,6 +417,7 @@ fun LoginScreen(
                                     val auth = FirebaseAuth.getInstance()
                                     auth.signInWithEmailAndPassword(email.trim(), password)
                                         .addOnSuccessListener { authResult ->
+                                            failedAttempts = 0
                                             val uid = authResult.user?.uid ?: ""
                                             // Leer y respetar SIEMPRE el rol del usuario guardado en Firestore
                                             FirebaseFirestore.getInstance().collection("usuarios").document(uid).get()
@@ -458,11 +480,12 @@ fun LoginScreen(
                                         }
                                         .addOnFailureListener { exc ->
                                             isLoading = false
-                                            val msg = exc.localizedMessage ?: "Error al iniciar sesión."
-                                            if (msg.contains("no user record") || msg.contains("INVALID_LOGIN_CREDENTIALS") || msg.contains("user-not-found") || msg.contains("wrong-password")) {
-                                                errorMessage = "❌ Credenciales inválidas. El usuario no está registrado en Firebase o la contraseña es incorrecta."
+                                            failedAttempts++
+                                            if (failedAttempts >= 5) {
+                                                isLockedOut = true
+                                                errorMessage = "⚠️ Demasiados intentos fallidos (5/5). Bloqueo de seguridad activado por 30 segundos."
                                             } else {
-                                                errorMessage = "❌ Error de conexión con Firebase: $msg"
+                                                errorMessage = "❌ Credenciales inválidas. Intentos restantes: ${5 - failedAttempts}"
                                             }
                                         }
                                 } catch (e: Exception) {
