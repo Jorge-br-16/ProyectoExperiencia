@@ -348,6 +348,7 @@ fun parseXlsxZipBytes(bytes: ByteArray): List<ParsedExcelRow> {
                     val upperName = name.uppercase().trim()
 
                     if (upperCode.isBlank() || 
+                        upperCode == "30" || upperCode == "40" || upperCode == "998" ||
                         upperCode == "GUIA" || 
                         upperCode == "ORDEN" || 
                         upperCode == "PEDIDOS" || 
@@ -364,7 +365,11 @@ fun parseXlsxZipBytes(bytes: ByteArray): List<ParsedExcelRow> {
                         upperName == "NOMBRE TRANSPORTISTA" ||
                         upperName.contains("CLIENTE PEDIDOS") ||
                         upperName.contains("TOTAL") ||
-                        upperName.contains("TRANSPORTISTA")
+                        upperName.contains("TRANSPORTISTA") ||
+                        upperName.contains("E & G EXPRES") ||
+                        upperName.contains("EXPRES LOG") ||
+                        upperName.contains("CLIENTE 40") ||
+                        upperName.contains("CLIENTE 998")
                     ) continue
 
                     if (phone.isBlank() || phone == "0") phone = "519" + (10000000..99999999).random()
@@ -433,6 +438,7 @@ fun parseExcelOrCsvFullRows(context: android.content.Context, uri: Uri): List<Pa
                 val upperName = rawName.uppercase().trim()
 
                 if (upperCode.isBlank() || 
+                    upperCode == "30" || upperCode == "40" || upperCode == "998" ||
                     upperCode == "GUIA" || 
                     upperCode == "ORDEN" || 
                     upperCode == "PEDIDOS" || 
@@ -444,7 +450,11 @@ fun parseExcelOrCsvFullRows(context: android.content.Context, uri: Uri): List<Pa
                     upperCode.contains("TRANSPORTISTA") ||
                     upperName.contains("PEDIDOS") || 
                     upperName.contains("TOTAL") || 
-                    upperName.contains("TRANSPORTISTA")
+                    upperName.contains("TRANSPORTISTA") ||
+                    upperName.contains("E & G EXPRES") ||
+                    upperName.contains("EXPRES LOG") ||
+                    upperName.contains("CLIENTE 40") ||
+                    upperName.contains("CLIENTE 998")
                 ) continue
 
                 var name = parts.getOrNull(3) ?: "Cliente $code"
@@ -627,6 +637,7 @@ fun CourierHomeScreen(
                             val upperN = nameStr.uppercase().trim()
 
                             if (upperC.isBlank() || 
+                                upperC == "30" || upperC == "40" || upperC == "998" ||
                                 upperC == "PEDIDOS" || 
                                 upperC == "GUIA" || 
                                 upperC == "ORDEN" || 
@@ -637,7 +648,11 @@ fun CourierHomeScreen(
                                 upperN.contains("CLIENTE PEDIDOS") || 
                                 upperN == "PEDIDOS" || 
                                 upperN.contains("TOTAL") || 
-                                upperN.contains("TRANSPORTISTA")
+                                upperN.contains("TRANSPORTISTA") ||
+                                upperN.contains("E & G EXPRES") ||
+                                upperN.contains("EXPRES LOG") ||
+                                upperN.contains("CLIENTE 40") ||
+                                upperN.contains("CLIENTE 998")
                             ) {
                                 continue
                             }
