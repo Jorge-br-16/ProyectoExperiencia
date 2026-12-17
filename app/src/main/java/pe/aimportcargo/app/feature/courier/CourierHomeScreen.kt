@@ -344,7 +344,19 @@ fun parseXlsxZipBytes(bytes: ByteArray): List<ParsedExcelRow> {
                     var region = rowCellMap[deptColIdx]?.takeIf { it.isNotBlank() && !it.uppercase().contains("DEPARTAMENTO") }
                         ?: rowCellMap[8] ?: "San Martín"
 
-                    if (code.isBlank() || code.uppercase() == "GUIA" || code.uppercase() == "ORDEN" || code.uppercase() == "CÉDULA") continue
+                    val upperCode = code.uppercase().trim()
+                    val upperName = name.uppercase().trim()
+
+                    if (upperCode.isBlank() || 
+                        upperCode == "GUIA" || 
+                        upperCode == "ORDEN" || 
+                        upperCode == "PEDIDOS" || 
+                        upperCode == "CÉDULA" ||
+                        upperCode.contains("PEDIDOS") ||
+                        upperName == "PEDIDOS" ||
+                        upperName.contains("CLIENTE PEDIDOS") ||
+                        upperName.contains("TOTAL")
+                    ) continue
 
                     if (phone.isBlank() || phone == "0") phone = "519" + (10000000..99999999).random()
                     if (phone.length == 9 && !phone.startsWith("51")) phone = "51$phone"
@@ -583,10 +595,19 @@ fun CourierHomeScreen(
                     if (snapshot != null && !snapshot.isEmpty) {
                         deliveries.clear()
                         for (doc in snapshot.documents) {
+                            val codeStr = doc.getString("trackingCode") ?: doc.id
+                            val nameStr = doc.getString("clientName") ?: ""
+                            val upperC = codeStr.uppercase().trim()
+                            val upperN = nameStr.uppercase().trim()
+
+                            if (upperC == "PEDIDOS" || upperC == "GUIA" || upperC == "ORDEN" || upperN.contains("CLIENTE PEDIDOS") || upperN == "PEDIDOS") {
+                                continue
+                            }
+
                             val d = Delivery(
                                 id = doc.id,
-                                trackingCode = doc.getString("trackingCode") ?: "",
-                                clientName = doc.getString("clientName") ?: "",
+                                trackingCode = codeStr,
+                                clientName = nameStr,
                                 phone = doc.getString("phone") ?: "",
                                 address = doc.getString("address") ?: "",
                                 district = doc.getString("district") ?: "",
