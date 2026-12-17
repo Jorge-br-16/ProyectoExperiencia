@@ -352,10 +352,19 @@ fun parseXlsxZipBytes(bytes: ByteArray): List<ParsedExcelRow> {
                         upperCode == "ORDEN" || 
                         upperCode == "PEDIDOS" || 
                         upperCode == "CÉDULA" ||
+                        upperCode == "TOTAL" ||
+                        upperCode == "TOTAL GENERAL" ||
+                        upperCode == "NOMBRE TRANSPORTISTA" ||
                         upperCode.contains("PEDIDOS") ||
+                        upperCode.contains("TOTAL") ||
+                        upperCode.contains("TRANSPORTISTA") ||
                         upperName == "PEDIDOS" ||
+                        upperName == "TOTAL" ||
+                        upperName == "TOTAL GENERAL" ||
+                        upperName == "NOMBRE TRANSPORTISTA" ||
                         upperName.contains("CLIENTE PEDIDOS") ||
-                        upperName.contains("TOTAL")
+                        upperName.contains("TOTAL") ||
+                        upperName.contains("TRANSPORTISTA")
                     ) continue
 
                     if (phone.isBlank() || phone == "0") phone = "519" + (10000000..99999999).random()
@@ -419,7 +428,24 @@ fun parseExcelOrCsvFullRows(context: android.content.Context, uri: Uri): List<Pa
                 }
 
                 val code = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: parts.getOrNull(0) ?: ""
-                if (code.isBlank() || code.uppercase() == "GUIA") continue
+                val upperCode = code.uppercase().trim()
+                val rawName = parts.getOrNull(3) ?: ""
+                val upperName = rawName.uppercase().trim()
+
+                if (upperCode.isBlank() || 
+                    upperCode == "GUIA" || 
+                    upperCode == "ORDEN" || 
+                    upperCode == "PEDIDOS" || 
+                    upperCode == "TOTAL" || 
+                    upperCode == "TOTAL GENERAL" || 
+                    upperCode == "NOMBRE TRANSPORTISTA" ||
+                    upperCode.contains("PEDIDOS") || 
+                    upperCode.contains("TOTAL") || 
+                    upperCode.contains("TRANSPORTISTA") ||
+                    upperName.contains("PEDIDOS") || 
+                    upperName.contains("TOTAL") || 
+                    upperName.contains("TRANSPORTISTA")
+                ) continue
 
                 var name = parts.getOrNull(3) ?: "Cliente $code"
                 var phone = parts.getOrNull(6)?.takeIf { it != "0" } ?: parts.getOrNull(5) ?: "519" + (10000000..99999999).random()
@@ -600,7 +626,19 @@ fun CourierHomeScreen(
                             val upperC = codeStr.uppercase().trim()
                             val upperN = nameStr.uppercase().trim()
 
-                            if (upperC == "PEDIDOS" || upperC == "GUIA" || upperC == "ORDEN" || upperN.contains("CLIENTE PEDIDOS") || upperN == "PEDIDOS") {
+                            if (upperC.isBlank() || 
+                                upperC == "PEDIDOS" || 
+                                upperC == "GUIA" || 
+                                upperC == "ORDEN" || 
+                                upperC == "TOTAL" || 
+                                upperC == "TOTAL GENERAL" || 
+                                upperC.contains("TRANSPORTISTA") || 
+                                upperC.contains("TOTAL") || 
+                                upperN.contains("CLIENTE PEDIDOS") || 
+                                upperN == "PEDIDOS" || 
+                                upperN.contains("TOTAL") || 
+                                upperN.contains("TRANSPORTISTA")
+                            ) {
                                 continue
                             }
 
