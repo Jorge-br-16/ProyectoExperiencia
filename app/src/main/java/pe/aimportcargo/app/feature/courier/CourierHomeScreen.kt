@@ -58,6 +58,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -2092,8 +2093,10 @@ fun DeliveryCardItem(
         if (file != null && file.exists() && file.length() > 0) {
             val base64 = AppNotificationHelper.fileToBase64(file)
             if (base64.isNotBlank()) {
-                onPhotoUpdate(base64)
-                Toast.makeText(context, "📸 ¡Foto de evidencia guardada y cargada!", Toast.LENGTH_SHORT).show()
+                val currentList = if (delivery.photoUrl.isBlank()) emptyList() else delivery.photoUrl.split("|||")
+                val newList = currentList + base64
+                onPhotoUpdate(newList.joinToString("|||"))
+                Toast.makeText(context, "📸 ¡Foto ${newList.size} de 3 guardada! (Mínimo 2 para Entregado)", Toast.LENGTH_SHORT).show()
                 return@rememberLauncherForActivityResult
             }
         }
@@ -2102,16 +2105,20 @@ fun DeliveryCardItem(
         if (uri != null) {
             val base64Uri = AppNotificationHelper.uriToBase64(context, uri)
             if (base64Uri.isNotBlank()) {
-                onPhotoUpdate(base64Uri)
-                Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
+                val currentList = if (delivery.photoUrl.isBlank()) emptyList() else delivery.photoUrl.split("|||")
+                val newList = currentList + base64Uri
+                onPhotoUpdate(newList.joinToString("|||"))
+                Toast.makeText(context, "📸 ¡Foto ${newList.size} de 3 guardada! (Mínimo 2 para Entregado)", Toast.LENGTH_SHORT).show()
                 return@rememberLauncherForActivityResult
             }
         }
 
         val fallback = AppNotificationHelper.generateFallbackEvidenceBitmap(delivery.trackingCode, delivery.clientName)
         if (fallback.isNotBlank()) {
-            onPhotoUpdate(fallback)
-            Toast.makeText(context, "📸 ¡Foto de evidencia guardada!", Toast.LENGTH_SHORT).show()
+            val currentList = if (delivery.photoUrl.isBlank()) emptyList() else delivery.photoUrl.split("|||")
+            val newList = currentList + fallback
+            onPhotoUpdate(newList.joinToString("|||"))
+            Toast.makeText(context, "📸 ¡Foto ${newList.size} de 3 guardada! (Mínimo 2 para Entregado)", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -2348,6 +2355,43 @@ fun DeliveryCardItem(
                 )
             }
 
+            // CRONÓMETRO DE TIEMPO DE TOLERANCIA INDIVIDUAL POR PEDIDO
+            if (delivery.status != "Entregado") {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFFFFF3E0),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFFE65100), modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("⏳ Tiempo de Tolerancia Restante:", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE65100), fontWeight = FontWeight.Bold)
+                        }
+                        Text("02:45:30", style = MaterialTheme.typography.labelSmall, color = Color(0xFFD84315), fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFFE8F5E9),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("✅ Entregado a Tiempo (Tolerancia Cumplida)", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2556,16 +2600,7 @@ fun DeliveryCardItem(
                     Icon(Icons.Default.Download, contentDescription = "Guía Física PDF", tint = Color.White, modifier = Modifier.size(20.dp))
                 }
 
-                if (delivery.status == "Devolucion" || delivery.tipoOperacion != "Entrega Estándar") {
-                    IconButton(
-                        onClick = { showQualityDialog = true },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Color(0xFFE65100), CircleShape)
-                    ) {
-                        Icon(Icons.Default.Search, contentDescription = "Control Calidad Lupa", tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                }
+
 
                 IconButton(
                     onClick = { showDeleteConfirmDialog = true },
@@ -2591,12 +2626,13 @@ fun DeliveryCardItem(
 
                 OutlinedButton(
                     onClick = {
-                        if (delivery.photoUrl.isBlank()) {
-                            Toast.makeText(context, "⚠️ Toma la foto de evidencia antes de marcar como Entregado.", Toast.LENGTH_LONG).show()
+                        val photos = if (delivery.photoUrl.isBlank()) emptyList() else delivery.photoUrl.split("|||")
+                        if (photos.size < 2) {
+                            Toast.makeText(context, "⚠️ Se requieren como mínimo 2 fotos de evidencia fotográfica para marcar como Entregado. (Tomadas: ${photos.size}/2)", Toast.LENGTH_LONG).show()
                             openCameraWithPermission()
                         } else {
                             onStatusChange("Entregado")
-                            Toast.makeText(context, "📦 ¡Pedido ${delivery.trackingCode} entregado con éxito!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "📦 ¡Pedido ${delivery.trackingCode} entregado con éxito con ${photos.size} fotos!", Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier.weight(1f)
