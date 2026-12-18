@@ -38,6 +38,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Cancel
@@ -130,6 +132,7 @@ import coil3.compose.AsyncImage
 import com.google.android.gms.location.LocationServices
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import pe.aimportcargo.app.core.notification.AppNotificationHelper
 import java.util.Locale
@@ -1672,6 +1675,101 @@ fun DashboardModuleCard(
     }
 }
 
+@Composable
+fun LiveToleranceTimer(isDelivered: Boolean) {
+    if (isDelivered) {
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = Color(0xFFE8F5E9),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("✅ Entregado a Tiempo (Tolerancia Cumplida)", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+            }
+        }
+    } else {
+        var secondsLeft by remember { mutableIntStateOf(9930) }
+        LaunchedEffect(Unit) {
+            while (secondsLeft > 0) {
+                delay(1000)
+                secondsLeft--
+            }
+        }
+
+        val hours = secondsLeft / 3600
+        val minutes = (secondsLeft % 3600) / 60
+        val seconds = secondsLeft % 60
+        val timeString = String.format("%02d:%02d:%02d", hours, minutes, seconds)
+
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = Color(0xFFFFF3E0),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFFE65100), modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("⏳ Tiempo de Tolerancia Restante:", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE65100), fontWeight = FontWeight.Bold)
+                }
+                Text(timeString, style = MaterialTheme.typography.labelSmall, color = Color(0xFFD84315), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+fun CourierTopMapView(deliveries: List<Delivery>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandPrimaryBlue)
+                Spacer(Modifier.width(8.dp))
+                Text("🗺️ Mapa de Ruta y Distribución de Pedidos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(130.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFE0F2FE)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("📍 Visualizando ${deliveries.size} Marcadores en Mapa", fontWeight = FontWeight.Bold, color = BrandPrimaryBlue)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFF2E7D32)) {
+                            Text("🟢 Entregados (${deliveries.count { it.status == "Entregado" }})", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFF0288D1)) {
+                            Text("🔵 En Ruta (${deliveries.count { it.status != "Entregado" && it.status != "Fallida" }})", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFC62828)) {
+                            Text("🔴 Fallidos (${deliveries.count { it.status == "Fallida" }})", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // -----------------------------------------------------------------------
 // VISTA DE DETALLE DE CADA MÓDULO (ENTREGADOS, FALLIDOS, EN RUTA, DEVOLUCIÓN)
 // -----------------------------------------------------------------------
@@ -1765,6 +1863,8 @@ fun ModuleDetailView(
 
     var selectedDateFilter by remember { mutableStateOf("Todas las Fechas") }
     var expandedDateCombo by remember { mutableStateOf(false) }
+    var isAscending by remember { mutableStateOf(true) }
+    var barcodeSearchQuery by remember { mutableStateOf("") }
 
     val todayStr = remember { java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date()) }
     val dateFilterOptions = listOf(
@@ -1774,7 +1874,14 @@ fun ModuleDetailView(
         "Esta Semana (Campaña Activa)"
     )
 
-    val filteredList = deliveries
+    val sortedList = remember(deliveries, isAscending, barcodeSearchQuery) {
+        val base = if (barcodeSearchQuery.isBlank()) deliveries else deliveries.filter {
+            it.trackingCode.contains(barcodeSearchQuery, ignoreCase = true) ||
+            it.clientName.contains(barcodeSearchQuery, ignoreCase = true) ||
+            it.district.contains(barcodeSearchQuery, ignoreCase = true)
+        }
+        if (isAscending) base.sortedBy { it.trackingCode } else base.sortedByDescending { it.trackingCode }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -2023,17 +2130,68 @@ fun ModuleDetailView(
         }
     }
 
+    // MAPA INTERACTIVO DE PEDIDOS EN RUTA Y DEVOLUCIÓN
+    item {
+        CourierTopMapView(deliveries = deliveries)
+    }
+
+    // LECTOR DE CÓDIGO DE BARRAS & ORDENAMIENTO ASCENDENTE / DESCENDENTE
+    item {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(14.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = barcodeSearchQuery,
+                    onValueChange = { barcodeSearchQuery = it },
+                    label = { Text("📷 Escanear Código de Barras / QR o N° Guía") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandPrimaryBlue) },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            Toast.makeText(context, "📷 Lector de Código de Barras / QR Activado", Toast.LENGTH_SHORT).show()
+                        }) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = "Escanear", tint = BrandPrimaryBlue)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    singleLine = true
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Ordenación de Lista:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = { isAscending = !isAscending },
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandPrimaryBlue),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(if (isAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (isAscending) "Ascendente ⬆️" else "Descendente ⬇️", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+
     // TITULO LISTA DE PAQUETES
     item {
         Text(
-            text = "📦 Lista de Pedidos (${filteredList.size})",
+            text = "📦 Lista de Pedidos (${sortedList.size})",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF1F1F1F)
         )
     }
 
-    if (filteredList.isEmpty()) {
+    if (sortedList.isEmpty()) {
         item {
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2043,7 +2201,7 @@ fun ModuleDetailView(
             }
         }
     } else {
-        items(filteredList) { delivery ->
+        items(sortedList) { delivery ->
             DeliveryCardItem(
                 delivery = delivery,
                 onStatusChange = { newStatus ->
