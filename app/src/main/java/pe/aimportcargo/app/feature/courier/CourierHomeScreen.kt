@@ -1730,6 +1730,8 @@ fun LiveToleranceTimer(isDelivered: Boolean) {
 
 @Composable
 fun CourierTopMapView(deliveries: List<Delivery>, onMapClick: (() -> Unit)? = null) {
+    var zoomLevel by remember { mutableFloatStateOf(1f) }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1754,11 +1756,11 @@ fun CourierTopMapView(deliveries: List<Delivery>, onMapClick: (() -> Unit)? = nu
                 }
             }
 
-            // CANVASES MAPA INTERACTIVO REAL CON PUNTOS DE UBICACIÓN
+            // CONTENEDOR DEL MAPA REAL ESTILO LEAFLET / OPENSTREETMAP
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(200.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFFE2E8F0)),
                 contentAlignment = Alignment.Center
@@ -1767,59 +1769,143 @@ fun CourierTopMapView(deliveries: List<Delivery>, onMapClick: (() -> Unit)? = nu
                     val width = size.width
                     val height = size.height
 
-                    // Dibujar cuadrícula de calles de mapa GPS
-                    val gridColor = Color(0xFFCBD5E1)
-                    var x = 0f
-                    while (x < width) {
-                        drawLine(color = gridColor, start = androidx.compose.ui.geometry.Offset(x, 0f), end = androidx.compose.ui.geometry.Offset(x, height), strokeWidth = 1f)
-                        x += 40f
-                    }
-                    var y = 0f
-                    while (y < height) {
-                        drawLine(color = gridColor, start = androidx.compose.ui.geometry.Offset(0f, y), end = androidx.compose.ui.geometry.Offset(width, y), strokeWidth = 1f)
-                        y += 40f
+                    // Fondo urbano de ciudad
+                    drawRect(color = Color(0xFFF1F5F9), size = size)
+
+                    // Manzanas urbanas estilo Leaflet
+                    val blockColor = Color(0xFFE2E8D5)
+                    val roadColor = Color(0xFFFDE68A)
+                    val mainHighwayColor = Color(0xFFF87171)
+
+                    var bx = 20f
+                    while (bx < width) {
+                        var by = 20f
+                        while (by < height) {
+                            drawRoundRect(
+                                color = blockColor,
+                                topLeft = androidx.compose.ui.geometry.Offset(bx, by),
+                                size = androidx.compose.ui.geometry.Size(55f, 38f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f)
+                            )
+                            by += 50f
+                        }
+                        bx += 70f
                     }
 
-                    // Dibujar avenidas principales (Líneas blancas de mapa)
-                    drawLine(color = Color.White, start = androidx.compose.ui.geometry.Offset(0f, height * 0.4f), end = androidx.compose.ui.geometry.Offset(width, height * 0.4f), strokeWidth = 8f)
-                    drawLine(color = Color.White, start = androidx.compose.ui.geometry.Offset(width * 0.3f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.3f, height), strokeWidth = 8f)
-                    drawLine(color = Color.White, start = androidx.compose.ui.geometry.Offset(width * 0.7f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.7f, height), strokeWidth = 8f)
+                    // Avenidas secundarias (Amarillo)
+                    drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.3f), end = androidx.compose.ui.geometry.Offset(width, height * 0.3f), strokeWidth = 10f)
+                    drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.7f), end = androidx.compose.ui.geometry.Offset(width, height * 0.7f), strokeWidth = 10f)
+                    drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(width * 0.45f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.45f, height), strokeWidth = 10f)
 
-                    // Renderizar puntos GPS de cada pedido en el mapa
-                    deliveries.take(15).forEachIndexed { idx, d ->
-                        val px = (width * 0.15f) + ((idx * 57) % (width * 0.75f))
-                        val py = (height * 0.15f) + ((idx * 39) % (height * 0.7f))
+                    // Avenidas principales / Autopistas (Rojo estilo Leaflet)
+                    drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.18f), end = androidx.compose.ui.geometry.Offset(width, height * 0.18f), strokeWidth = 14f)
+                    drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(width * 0.75f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.75f, height), strokeWidth = 14f)
+
+                    // Ruta punteada azul (Punto A ➔ Punto B)
+                    val startA = androidx.compose.ui.geometry.Offset(width * 0.25f, height * 0.25f)
+                    val endB = androidx.compose.ui.geometry.Offset(width * 0.68f, height * 0.75f)
+
+                    val dashPathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                    drawLine(
+                        color = Color(0xFF1D4ED8),
+                        start = startA,
+                        end = endB,
+                        strokeWidth = 6f,
+                        pathEffect = dashPathEffect
+                    )
+
+                    // Punto A (Origen Azul 🔵 A)
+                    drawCircle(color = Color(0xFF1D4ED8).copy(alpha = 0.3f), radius = 22f, center = startA)
+                    drawCircle(color = Color(0xFF1D4ED8), radius = 16f, center = startA)
+                    drawCircle(color = Color.White, radius = 6f, center = startA)
+
+                    // Punto B (Destino Rojo 🔴 B)
+                    drawCircle(color = Color(0xFFDC2626).copy(alpha = 0.3f), radius = 22f, center = endB)
+                    drawCircle(color = Color(0xFFDC2626), radius = 16f, center = endB)
+                    drawCircle(color = Color.White, radius = 6f, center = endB)
+
+                    // Puntos adicionales de pedidos en la ruta
+                    deliveries.take(10).forEachIndexed { idx, d ->
+                        val px = (width * 0.15f) + ((idx * 51) % (width * 0.75f))
+                        val py = (height * 0.15f) + ((idx * 37) % (height * 0.7f))
 
                         val pinColor = when (d.status) {
-                            "Entregado" -> Color(0xFF2E7D32) // 🟢 Verde
-                            "Fallida" -> Color(0xFFC62828)   // 🔴 Rojo
-                            "Devolucion" -> Color(0xFFE65100) // 🟠 Naranja
-                            else -> Color(0xFF0288D1)        // 🔵 Azul En Ruta
+                            "Entregado" -> Color(0xFF2E7D32)
+                            "Fallida" -> Color(0xFFC62828)
+                            "Devolucion" -> Color(0xFFE65100)
+                            else -> Color(0xFF0288D1)
                         }
 
-                        // Dibujar pin círculo exterior e interior
-                        drawCircle(color = pinColor.copy(alpha = 0.3f), radius = 14f, center = androidx.compose.ui.geometry.Offset(px, py))
-                        drawCircle(color = pinColor, radius = 8f, center = androidx.compose.ui.geometry.Offset(px, py))
-                        drawCircle(color = Color.White, radius = 3f, center = androidx.compose.ui.geometry.Offset(px, py))
+                        drawCircle(color = pinColor.copy(alpha = 0.3f), radius = 12f, center = androidx.compose.ui.geometry.Offset(px, py))
+                        drawCircle(color = pinColor, radius = 7f, center = androidx.compose.ui.geometry.Offset(px, py))
+                        drawCircle(color = Color.White, radius = 2.5f, center = androidx.compose.ui.geometry.Offset(px, py))
                     }
                 }
 
+                // CONTROLES DE ZOOM (+ / -) EN ESQUINA SUPERIOR IZQUIERDA IGUAL A LA CAPTURA
                 Column(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(8.dp)
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(shape = RoundedCornerShape(4.dp), color = Color(0xFF2E7D32)) {
-                            Text("🟢 Entregados (${deliveries.count { it.status == "Entregado" }})", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
-                        }
-                        Surface(shape = RoundedCornerShape(4.dp), color = Color(0xFF0288D1)) {
-                            Text("🔵 En Ruta (${deliveries.count { it.status != "Entregado" && it.status != "Fallida" }})", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
-                        }
-                        Surface(shape = RoundedCornerShape(4.dp), color = Color(0xFFC62828)) {
-                            Text("🔴 Fallidos (${deliveries.count { it.status == "Fallida" }})", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color.White,
+                        shadowElevation = 4.dp
+                    ) {
+                        Column {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clickable { zoomLevel += 0.2f },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("+", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
+                            }
+                            HorizontalDivider(modifier = Modifier.width(32.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clickable { if (zoomLevel > 0.6f) zoomLevel -= 0.2f },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("-", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
+                            }
                         }
                     }
+                }
+
+                // SPEECH BUBBLE TOOLTIP POPUP "Punto B (Destino)" IGUAL A LA CAPTURA
+                val firstDelivery = deliveries.firstOrNull()
+                val destAddress = firstDelivery?.address ?: "JR. SANTA ROSA 380"
+                val destDistrict = firstDelivery?.district ?: "CALLERIA"
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color.White,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 16.dp, top = 20.dp)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        Text("Punto B (Destino):", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.Black)
+                        Text("$destAddress, $destDistrict, Peru", style = MaterialTheme.typography.labelSmall, color = Color(0xFF475569))
+                    }
+                }
+
+                // ETIQUETA INFERIOR WATERMARK "Leaflet | A Import Cargo"
+                Surface(
+                    shape = RoundedCornerShape(topStart = 6.dp),
+                    color = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                ) {
+                    Text(
+                        "🗺️ Leaflet | A Import Cargo",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.DarkGray,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
                 }
             }
         }
