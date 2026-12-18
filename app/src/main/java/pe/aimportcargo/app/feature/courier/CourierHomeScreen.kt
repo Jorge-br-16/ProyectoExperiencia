@@ -2733,46 +2733,62 @@ fun DeliveryCardItem(
 
             Text("📅 ${delivery.block}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
 
-            val parsedImageModel: Any? = remember(delivery.photoUrl) {
+            var selectedZoomPhotoModel by remember { mutableStateOf<Any?>(null) }
+
+            val photoList = remember(delivery.photoUrl) {
                 if (delivery.photoUrl.isBlank()) {
-                    null
-                } else if (delivery.photoUrl.contains("base64,")) {
-                    try {
-                        val pureBase64 = delivery.photoUrl.substringAfter("base64,")
-                        val bytes = android.util.Base64.decode(pureBase64, android.util.Base64.NO_WRAP)
-                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: delivery.photoUrl
-                    } catch (_: Exception) {
-                        delivery.photoUrl
-                    }
+                    emptyList<Any>()
                 } else {
-                    delivery.photoUrl
+                    delivery.photoUrl.split("|||").filter { it.isNotBlank() }.map { rawPhoto ->
+                        if (rawPhoto.contains("base64,")) {
+                            try {
+                                val pureBase64 = rawPhoto.substringAfter("base64,")
+                                val bytes = android.util.Base64.decode(pureBase64, android.util.Base64.NO_WRAP)
+                                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: rawPhoto
+                            } catch (_: Exception) {
+                                rawPhoto
+                            }
+                        } else {
+                            rawPhoto
+                        }
+                    }
                 }
             }
 
-            if (parsedImageModel != null) {
+            if (photoList.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text("📷 Evidencia Fotográfica (Toca para ampliar):", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                AsyncImage(
-                    model = parsedImageModel,
-                    contentDescription = "Evidencia foto ampliable",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(130.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
-                        .clickable { showPhotoZoomDialog = true }
-                )
+                Text("📷 Evidencias Fotográficas (${photoList.size}/3 - Toca para ampliar):", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    photoList.forEachIndexed { idx, parsedModel ->
+                        AsyncImage(
+                            model = parsedModel,
+                            contentDescription = "Evidencia foto ${idx + 1}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    selectedZoomPhotoModel = parsedModel
+                                    showPhotoZoomDialog = true
+                                }
+                        )
+                    }
+                }
             }
 
             // DIÁLOGO PARA AMPLIAR FOTO
-            if (showPhotoZoomDialog && parsedImageModel != null) {
+            if (showPhotoZoomDialog && selectedZoomPhotoModel != null) {
                 AlertDialog(
                     onDismissRequest = { showPhotoZoomDialog = false },
                     title = { Text("📷 Evidencia Fotográfica Ampliada", fontWeight = FontWeight.Bold) },
                     text = {
                         AsyncImage(
-                            model = parsedImageModel,
+                            model = selectedZoomPhotoModel,
                             contentDescription = "Foto ampliada",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
