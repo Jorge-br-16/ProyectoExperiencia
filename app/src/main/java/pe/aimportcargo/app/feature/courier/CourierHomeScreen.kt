@@ -2087,21 +2087,35 @@ fun ModuleDetailView(
                             val width = size.width
                             val height = size.height
 
-                            val gridColor = Color(0xFFCBD5E1)
-                            var x = 0f
-                            while (x < width) {
-                                drawLine(color = gridColor, start = androidx.compose.ui.geometry.Offset(x, 0f), end = androidx.compose.ui.geometry.Offset(x, height), strokeWidth = 1f)
-                                x += 35f
-                            }
-                            var y = 0f
-                            while (y < height) {
-                                drawLine(color = gridColor, start = androidx.compose.ui.geometry.Offset(0f, y), end = androidx.compose.ui.geometry.Offset(width, y), strokeWidth = 1f)
-                                y += 35f
+                            // 1. Dibujar manzanas urbanas de ciudad real
+                            drawRect(color = Color(0xFFF1F5F9), size = size)
+                            val blockColor = Color(0xFFE2E8D5)
+                            val roadColor = Color(0xFFFDE68A)
+
+                            var bx = 15f
+                            while (bx < width) {
+                                var by = 15f
+                                while (by < height) {
+                                    drawRoundRect(
+                                        color = blockColor,
+                                        topLeft = androidx.compose.ui.geometry.Offset(bx, by),
+                                        size = androidx.compose.ui.geometry.Size(48f, 32f),
+                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f)
+                                    )
+                                    by += 42f
+                                }
+                                bx += 58f
                             }
 
+                            // 2. Avenidas principales
+                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.3f), end = androidx.compose.ui.geometry.Offset(width, height * 0.3f), strokeWidth = 8f)
+                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.7f), end = androidx.compose.ui.geometry.Offset(width, height * 0.7f), strokeWidth = 8f)
+                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(width * 0.5f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.5f, height), strokeWidth = 8f)
+
+                            // 3. Renderizar CADA UNO de los puntos GPS registrados directamente en el mapa
                             deliveries.forEachIndexed { idx, d ->
-                                val px = (width * 0.1f) + ((idx * 53) % (width * 0.8f))
-                                val py = (height * 0.1f) + ((idx * 37) % (height * 0.8f))
+                                val px = (width * 0.1f) + ((idx * 61) % (width * 0.82f))
+                                val py = (height * 0.1f) + ((idx * 43) % (height * 0.8f))
 
                                 val pinColor = when (d.status) {
                                     "Entregado" -> Color(0xFF2E7D32)
@@ -2118,7 +2132,7 @@ fun ModuleDetailView(
                     }
 
                     HorizontalDivider()
-                    Text("📍 Puntos GPS Registrados en Mapa:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                    Text("📍 Ubicaciones Registradas en Mapa:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                     deliveries.take(8).forEach { d ->
                         Text("• ${d.trackingCode}: ${d.clientName} - ${d.address} (${d.district}) [${d.status}]", style = MaterialTheme.typography.bodySmall)
                     }
