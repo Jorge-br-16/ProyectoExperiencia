@@ -1993,7 +1993,7 @@ fun ModuleDetailView(
                             drawCircle(color = Color(0xFF1D4ED8), radius = 15f, center = startA)
                             drawCircle(color = Color.White, radius = 5f, center = startA)
 
-                            // 5. Renderizar CADA UNO de los puntos GPS registrados en el archivo Excel
+                            // 5. Renderizar CADA UNO de los puntos GPS registrados en el archivo Excel sin líneas excesivas
                             deliveries.forEachIndexed { idx, d ->
                                 val px = (width * 0.15f) + ((idx * 59) % (width * 0.78f))
                                 val py = (height * 0.12f) + ((idx * 41) % (height * 0.78f))
@@ -2003,12 +2003,6 @@ fun ModuleDetailView(
                                     "Fallida" -> Color(0xFFC62828)
                                     "Devolucion" -> Color(0xFFE65100)
                                     else -> Color(0xFF0288D1)
-                                }
-
-                                // Línea punteada de ruta desde Origen A
-                                val dashPathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-                                if (idx < 5) {
-                                    drawLine(color = pinColor.copy(alpha = 0.5f), start = startA, end = androidx.compose.ui.geometry.Offset(px, py), strokeWidth = 3f, pathEffect = dashPathEffect)
                                 }
 
                                 drawCircle(color = pinColor.copy(alpha = 0.35f), radius = 16f, center = androidx.compose.ui.geometry.Offset(px, py))
