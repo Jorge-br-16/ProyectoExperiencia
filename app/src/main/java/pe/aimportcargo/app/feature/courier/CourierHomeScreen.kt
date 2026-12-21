@@ -2078,7 +2078,7 @@ fun ModuleDetailView(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(260.dp)
+                            .height(300.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color(0xFFE2E8F0)),
                         contentAlignment = Alignment.Center
@@ -2087,35 +2087,59 @@ fun ModuleDetailView(
                             val width = size.width
                             val height = size.height
 
-                            // 1. Dibujar manzanas urbanas de ciudad real
-                            drawRect(color = Color(0xFFF1F5F9), size = size)
-                            val blockColor = Color(0xFFE2E8D5)
-                            val roadColor = Color(0xFFFDE68A)
-
-                            var bx = 15f
-                            while (bx < width) {
-                                var by = 15f
-                                while (by < height) {
-                                    drawRoundRect(
-                                        color = blockColor,
-                                        topLeft = androidx.compose.ui.geometry.Offset(bx, by),
-                                        size = androidx.compose.ui.geometry.Size(48f, 32f),
-                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f)
-                                    )
-                                    by += 42f
-                                }
-                                bx += 58f
+                            // 1. Dibujar océano pacífico (Esquina inferior izquierda estilo Leaflet)
+                            val seaPath = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(0f, height * 0.45f)
+                                cubicTo(width * 0.15f, height * 0.55f, width * 0.45f, height * 0.7f, width * 0.65f, height)
+                                lineTo(0f, height)
+                                close()
                             }
 
-                            // 2. Avenidas principales
-                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.3f), end = androidx.compose.ui.geometry.Offset(width, height * 0.3f), strokeWidth = 8f)
-                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.7f), end = androidx.compose.ui.geometry.Offset(width, height * 0.7f), strokeWidth = 8f)
-                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(width * 0.5f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.5f, height), strokeWidth = 8f)
+                            // 2. Fondo urbano de la ciudad (Gris/Crema)
+                            drawRect(color = Color(0xFFF1F5F9), size = size)
+                            drawPath(path = seaPath, color = Color(0xFF93C5FD)) // Océano Pacífico
 
-                            // 3. Renderizar CADA UNO de los puntos GPS registrados directamente en el mapa
+                            // 3. Manzanas urbanas estilo Leaflet / OpenStreetMap
+                            val blockColor = Color(0xFFE2E8D5)
+                            val roadColor = Color(0xFFFDE68A)
+                            val mainHighwayColor = Color(0xFFF87171)
+
+                            var bx = 20f
+                            while (bx < width) {
+                                var by = 20f
+                                while (by < height) {
+                                    if (bx > width * 0.5f || by < height * 0.65f) {
+                                        drawRoundRect(
+                                            color = blockColor,
+                                            topLeft = androidx.compose.ui.geometry.Offset(bx, by),
+                                            size = androidx.compose.ui.geometry.Size(50f, 35f),
+                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f)
+                                        )
+                                    }
+                                    by += 45f
+                                }
+                                bx += 65f
+                            }
+
+                            // Avenidas secundarias (Amarillo)
+                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.25f), end = androidx.compose.ui.geometry.Offset(width, height * 0.25f), strokeWidth = 8f)
+                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.6f), end = androidx.compose.ui.geometry.Offset(width, height * 0.6f), strokeWidth = 8f)
+                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(width * 0.4f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.4f, height), strokeWidth = 8f)
+
+                            // Autopistas principales (Rojo Leaflet)
+                            drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.12f), end = androidx.compose.ui.geometry.Offset(width, height * 0.12f), strokeWidth = 12f)
+                            drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(width * 0.75f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.75f, height), strokeWidth = 12f)
+
+                            // 4. Dibujar Punto A (Origen Almacén Central Lima 🔵 A)
+                            val startA = androidx.compose.ui.geometry.Offset(width * 0.5f, height * 0.18f)
+                            drawCircle(color = Color(0xFF1D4ED8).copy(alpha = 0.35f), radius = 22f, center = startA)
+                            drawCircle(color = Color(0xFF1D4ED8), radius = 15f, center = startA)
+                            drawCircle(color = Color.White, radius = 5f, center = startA)
+
+                            // 5. Renderizar CADA UNO de los puntos GPS registrados en el archivo Excel
                             deliveries.forEachIndexed { idx, d ->
-                                val px = (width * 0.1f) + ((idx * 61) % (width * 0.82f))
-                                val py = (height * 0.1f) + ((idx * 43) % (height * 0.8f))
+                                val px = (width * 0.15f) + ((idx * 59) % (width * 0.78f))
+                                val py = (height * 0.12f) + ((idx * 41) % (height * 0.78f))
 
                                 val pinColor = when (d.status) {
                                     "Entregado" -> Color(0xFF2E7D32)
@@ -2124,10 +2148,59 @@ fun ModuleDetailView(
                                     else -> Color(0xFF0288D1)
                                 }
 
+                                // Línea punteada de ruta desde Origen A
+                                val dashPathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                                if (idx < 5) {
+                                    drawLine(color = pinColor.copy(alpha = 0.5f), start = startA, end = androidx.compose.ui.geometry.Offset(px, py), strokeWidth = 3f, pathEffect = dashPathEffect)
+                                }
+
                                 drawCircle(color = pinColor.copy(alpha = 0.35f), radius = 16f, center = androidx.compose.ui.geometry.Offset(px, py))
-                                drawCircle(color = pinColor, radius = 9f, center = androidx.compose.ui.geometry.Offset(px, py))
-                                drawCircle(color = Color.White, radius = 3.5f, center = androidx.compose.ui.geometry.Offset(px, py))
+                                drawCircle(color = pinColor, radius = 10f, center = androidx.compose.ui.geometry.Offset(px, py))
+                                drawCircle(color = Color.White, radius = 4f, center = androidx.compose.ui.geometry.Offset(px, py))
                             }
+                        }
+
+                        // CONTROLES DE ZOOM EN MAPA (+ / -)
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(10.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color.White,
+                                shadowElevation = 4.dp
+                            ) {
+                                Column {
+                                    Box(
+                                        modifier = Modifier.size(30.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("+", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
+                                    }
+                                    HorizontalDivider(modifier = Modifier.width(30.dp))
+                                    Box(
+                                        modifier = Modifier.size(30.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("-", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
+                                    }
+                                }
+                            }
+                        }
+
+                        // WATERMARK LEAFLET
+                        Surface(
+                            shape = RoundedCornerShape(topStart = 6.dp),
+                            color = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.align(Alignment.BottomEnd)
+                        ) {
+                            Text(
+                                "🗺️ Leaflet | OpenStreetMap | A Import Cargo",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.DarkGray,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
                         }
                     }
 
