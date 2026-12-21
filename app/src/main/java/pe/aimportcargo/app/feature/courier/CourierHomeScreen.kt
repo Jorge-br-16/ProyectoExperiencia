@@ -1730,8 +1730,6 @@ fun LiveToleranceTimer(isDelivered: Boolean) {
 
 @Composable
 fun CourierTopMapView(deliveries: List<Delivery>, onMapClick: (() -> Unit)? = null) {
-    var zoomLevel by remember { mutableFloatStateOf(1f) }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1740,173 +1738,32 @@ fun CourierTopMapView(deliveries: List<Delivery>, onMapClick: (() -> Unit)? = nu
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandPrimaryBlue)
-                    Spacer(Modifier.width(8.dp))
-                    Text("🗺️ Mapa GPS de Ruta & Distribución", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(BrandPrimaryBlue.copy(alpha = 0.12f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandPrimaryBlue, modifier = Modifier.size(24.dp))
                 }
-                Surface(shape = RoundedCornerShape(6.dp), color = BrandPrimaryBlue.copy(alpha = 0.12f)) {
-                    Text("🔴 Live GPS", color = BrandPrimaryBlue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("🗺️ Mapa GPS de Ruta & Distribución", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Text("Toca para abrir el mapa con todos los puntos del Excel", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }
             }
-
-            // CONTENEDOR DEL MAPA REAL ESTILO LEAFLET / OPENSTREETMAP
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFE2E8F0)),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val width = size.width
-                    val height = size.height
-
-                    // Fondo urbano de ciudad
-                    drawRect(color = Color(0xFFF1F5F9), size = size)
-
-                    // Manzanas urbanas estilo Leaflet
-                    val blockColor = Color(0xFFE2E8D5)
-                    val roadColor = Color(0xFFFDE68A)
-                    val mainHighwayColor = Color(0xFFF87171)
-
-                    var bx = 20f
-                    while (bx < width) {
-                        var by = 20f
-                        while (by < height) {
-                            drawRoundRect(
-                                color = blockColor,
-                                topLeft = androidx.compose.ui.geometry.Offset(bx, by),
-                                size = androidx.compose.ui.geometry.Size(55f, 38f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f)
-                            )
-                            by += 50f
-                        }
-                        bx += 70f
-                    }
-
-                    // Avenidas secundarias (Amarillo)
-                    drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.3f), end = androidx.compose.ui.geometry.Offset(width, height * 0.3f), strokeWidth = 10f)
-                    drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.7f), end = androidx.compose.ui.geometry.Offset(width, height * 0.7f), strokeWidth = 10f)
-                    drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(width * 0.45f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.45f, height), strokeWidth = 10f)
-
-                    // Avenidas principales / Autopistas (Rojo estilo Leaflet)
-                    drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.18f), end = androidx.compose.ui.geometry.Offset(width, height * 0.18f), strokeWidth = 14f)
-                    drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(width * 0.75f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.75f, height), strokeWidth = 14f)
-
-                    // Ruta punteada azul (Punto A ➔ Punto B)
-                    val startA = androidx.compose.ui.geometry.Offset(width * 0.25f, height * 0.25f)
-                    val endB = androidx.compose.ui.geometry.Offset(width * 0.68f, height * 0.75f)
-
-                    val dashPathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
-                    drawLine(
-                        color = Color(0xFF1D4ED8),
-                        start = startA,
-                        end = endB,
-                        strokeWidth = 6f,
-                        pathEffect = dashPathEffect
-                    )
-
-                    // Punto A (Origen Azul 🔵 A)
-                    drawCircle(color = Color(0xFF1D4ED8).copy(alpha = 0.3f), radius = 22f, center = startA)
-                    drawCircle(color = Color(0xFF1D4ED8), radius = 16f, center = startA)
-                    drawCircle(color = Color.White, radius = 6f, center = startA)
-
-                    // Punto B (Destino Rojo 🔴 B)
-                    drawCircle(color = Color(0xFFDC2626).copy(alpha = 0.3f), radius = 22f, center = endB)
-                    drawCircle(color = Color(0xFFDC2626), radius = 16f, center = endB)
-                    drawCircle(color = Color.White, radius = 6f, center = endB)
-
-                    // Puntos adicionales de pedidos en la ruta
-                    deliveries.take(10).forEachIndexed { idx, d ->
-                        val px = (width * 0.15f) + ((idx * 51) % (width * 0.75f))
-                        val py = (height * 0.15f) + ((idx * 37) % (height * 0.7f))
-
-                        val pinColor = when (d.status) {
-                            "Entregado" -> Color(0xFF2E7D32)
-                            "Fallida" -> Color(0xFFC62828)
-                            "Devolucion" -> Color(0xFFE65100)
-                            else -> Color(0xFF0288D1)
-                        }
-
-                        drawCircle(color = pinColor.copy(alpha = 0.3f), radius = 12f, center = androidx.compose.ui.geometry.Offset(px, py))
-                        drawCircle(color = pinColor, radius = 7f, center = androidx.compose.ui.geometry.Offset(px, py))
-                        drawCircle(color = Color.White, radius = 2.5f, center = androidx.compose.ui.geometry.Offset(px, py))
-                    }
-                }
-
-                // CONTROLES DE ZOOM (+ / -) EN ESQUINA SUPERIOR IZQUIERDA IGUAL A LA CAPTURA
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = Color.White,
-                        shadowElevation = 4.dp
-                    ) {
-                        Column {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clickable { zoomLevel += 0.2f },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("+", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
-                            }
-                            HorizontalDivider(modifier = Modifier.width(32.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clickable { if (zoomLevel > 0.6f) zoomLevel -= 0.2f },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("-", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
-                            }
-                        }
-                    }
-                }
-
-                // SPEECH BUBBLE TOOLTIP POPUP "Punto B (Destino)" IGUAL A LA CAPTURA
-                val firstDelivery = deliveries.firstOrNull()
-                val destAddress = firstDelivery?.address ?: "JR. SANTA ROSA 380"
-                val destDistrict = firstDelivery?.district ?: "CALLERIA"
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color.White,
-                    shadowElevation = 6.dp,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 16.dp, top = 20.dp)
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                        Text("Punto B (Destino):", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.Black)
-                        Text("$destAddress, $destDistrict, Peru", style = MaterialTheme.typography.labelSmall, color = Color(0xFF475569))
-                    }
-                }
-
-                // ETIQUETA INFERIOR WATERMARK "Leaflet | A Import Cargo"
-                Surface(
-                    shape = RoundedCornerShape(topStart = 6.dp),
-                    color = Color.White.copy(alpha = 0.9f),
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                ) {
-                    Text(
-                        "🗺️ Leaflet | A Import Cargo",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.DarkGray,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
+            Surface(shape = RoundedCornerShape(6.dp), color = BrandPrimaryBlue.copy(alpha = 0.12f)) {
+                Text("🔴 Live GPS", color = BrandPrimaryBlue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
     }
@@ -2202,12 +2059,6 @@ fun ModuleDetailView(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
-                    }
-
-                    HorizontalDivider()
-                    Text("📍 Ubicaciones Registradas en Mapa:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                    deliveries.take(8).forEach { d ->
-                        Text("• ${d.trackingCode}: ${d.clientName} - ${d.address} (${d.district}) [${d.status}]", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
