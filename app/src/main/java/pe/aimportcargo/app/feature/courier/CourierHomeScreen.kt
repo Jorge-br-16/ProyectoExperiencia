@@ -4,6 +4,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.location.Geocoder
 import android.net.Uri
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.mutableFloatStateOf
 import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1927,133 +1930,94 @@ fun ModuleDetailView(
 
     // DIÁLOGO INTERACTIVO DE MAPA GPS COMPLETO DE PEDIDOS
     if (showFullMapDialog) {
+        val markersJs = StringBuilder()
+        deliveries.forEachIndexed { idx, d ->
+            val cleanAddr = (d.address.ifBlank { "Jr. Saporoa 341" } + ", " + d.district.ifBlank { "Calleria" }).replace("'", "\\'").replace("\"", "\\\"")
+            val colorHex = when (d.status) {
+                "Entregado" -> "#2E7D32"
+                "Fallida" -> "#C62828"
+                "Devolucion" -> "#E65100"
+                else -> "#0288D1"
+            }
+            markersJs.append("""
+                fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent('$cleanAddr'))
+                    .then(function(res) { return res.json(); })
+                    .then(function(data) {
+                        var lat = (data && data.length > 0) ? parseFloat(data[0].lat) : (-12.046374 + (($idx * 0.012) % 0.1));
+                        var lon = (data && data.length > 0) ? parseFloat(data[0].lon) : (-77.042793 + (($idx * 0.015) % 0.12));
+                        var customIcon = L.divIcon({
+                            className: 'custom-pin',
+                            html: '<div style="background-color:$colorHex; width:26px; height:26px; border-radius:50%; border:2.5px solid white; box-shadow:0 3px 8px rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; color:white; font-size:11px; font-weight:bold;">${idx + 1}</div>',
+                            iconSize: [26, 26],
+                            iconAnchor: [13, 13]
+                        });
+                        var marker = L.marker([lat, lon], {icon: customIcon}).addTo(map);
+                        marker.bindPopup('<b>Guía: ${d.trackingCode}</b><br>Cliente: ${d.clientName.replace("'", "\\'")}<br>Dirección: ' + '$cleanAddr' + '<br>Estado: <b>${d.status}</b>');
+                    })
+                    .catch(function() {
+                        var lat = -12.046374 + (($idx * 0.012) % 0.1);
+                        var lon = -77.042793 + (($idx * 0.015) % 0.12);
+                        var customIcon = L.divIcon({
+                            className: 'custom-pin',
+                            html: '<div style="background-color:$colorHex; width:24px; height:24px; border-radius:50%; border:2px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>',
+                            iconSize: [24, 24]
+                        });
+                        L.marker([lat, lon], {icon: customIcon}).addTo(map);
+                    });
+            """.trimIndent())
+        }
+
+        val htmlLeafletMap = """
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+                <style>
+                    html, body, #map { height: 100%; width: 100%; margin: 0; padding: 0; background: #e5e3df; }
+                    .leaflet-container { background: #e5e3df; }
+                </style>
+                <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+                <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+            </head>
+            <body>
+                <div id="map"></div>
+                <script>
+                    document.addEventListener("DOMContentLoaded", function() {
+                        var map = L.map('map', {zoomControl: true}).setView([-12.046374, -77.042793], 12);
+                        
+                        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            maxZoom: 19,
+                            attribution: '© A Import Cargo'
+                        }).addTo(map);
+
+                        $markersJs
+                    });
+                </script>
+            </body>
+            </html>
+        """.trimIndent()
+
         AlertDialog(
             onDismissRequest = { showFullMapDialog = false },
             title = { Text("🗺️ Mapa GPS Completo de Pedidos (${deliveries.size})", fontWeight = FontWeight.Bold) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFE2E8F0)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val width = size.width
-                            val height = size.height
-
-                            // 1. Dibujar océano pacífico (Esquina inferior izquierda estilo Leaflet)
-                            val seaPath = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(0f, height * 0.45f)
-                                cubicTo(width * 0.15f, height * 0.55f, width * 0.45f, height * 0.7f, width * 0.65f, height)
-                                lineTo(0f, height)
-                                close()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                webViewClient = WebViewClient()
+                                loadDataWithBaseURL("https://tile.openstreetmap.org", htmlLeafletMap, "text/html", "utf-8", null)
                             }
-
-                            // 2. Fondo urbano de la ciudad (Gris/Crema)
-                            drawRect(color = Color(0xFFF1F5F9), size = size)
-                            drawPath(path = seaPath, color = Color(0xFF93C5FD)) // Océano Pacífico
-
-                            // 3. Manzanas urbanas estilo Leaflet / OpenStreetMap
-                            val blockColor = Color(0xFFE2E8D5)
-                            val roadColor = Color(0xFFFDE68A)
-                            val mainHighwayColor = Color(0xFFF87171)
-
-                            var bx = 20f
-                            while (bx < width) {
-                                var by = 20f
-                                while (by < height) {
-                                    if (bx > width * 0.5f || by < height * 0.65f) {
-                                        drawRoundRect(
-                                            color = blockColor,
-                                            topLeft = androidx.compose.ui.geometry.Offset(bx, by),
-                                            size = androidx.compose.ui.geometry.Size(50f, 35f),
-                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f)
-                                        )
-                                    }
-                                    by += 45f
-                                }
-                                bx += 65f
-                            }
-
-                            // Avenidas secundarias (Amarillo)
-                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.25f), end = androidx.compose.ui.geometry.Offset(width, height * 0.25f), strokeWidth = 8f)
-                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.6f), end = androidx.compose.ui.geometry.Offset(width, height * 0.6f), strokeWidth = 8f)
-                            drawLine(color = roadColor, start = androidx.compose.ui.geometry.Offset(width * 0.4f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.4f, height), strokeWidth = 8f)
-
-                            // Autopistas principales (Rojo Leaflet)
-                            drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(0f, height * 0.12f), end = androidx.compose.ui.geometry.Offset(width, height * 0.12f), strokeWidth = 12f)
-                            drawLine(color = mainHighwayColor, start = androidx.compose.ui.geometry.Offset(width * 0.75f, 0f), end = androidx.compose.ui.geometry.Offset(width * 0.75f, height), strokeWidth = 12f)
-
-                            // 4. Dibujar Punto A (Origen Almacén Central Lima 🔵 A)
-                            val startA = androidx.compose.ui.geometry.Offset(width * 0.5f, height * 0.18f)
-                            drawCircle(color = Color(0xFF1D4ED8).copy(alpha = 0.35f), radius = 22f, center = startA)
-                            drawCircle(color = Color(0xFF1D4ED8), radius = 15f, center = startA)
-                            drawCircle(color = Color.White, radius = 5f, center = startA)
-
-                            // 5. Renderizar CADA UNO de los puntos GPS registrados en el archivo Excel sin líneas excesivas
-                            deliveries.forEachIndexed { idx, d ->
-                                val px = (width * 0.15f) + ((idx * 59) % (width * 0.78f))
-                                val py = (height * 0.12f) + ((idx * 41) % (height * 0.78f))
-
-                                val pinColor = when (d.status) {
-                                    "Entregado" -> Color(0xFF2E7D32)
-                                    "Fallida" -> Color(0xFFC62828)
-                                    "Devolucion" -> Color(0xFFE65100)
-                                    else -> Color(0xFF0288D1)
-                                }
-
-                                drawCircle(color = pinColor.copy(alpha = 0.35f), radius = 16f, center = androidx.compose.ui.geometry.Offset(px, py))
-                                drawCircle(color = pinColor, radius = 10f, center = androidx.compose.ui.geometry.Offset(px, py))
-                                drawCircle(color = Color.White, radius = 4f, center = androidx.compose.ui.geometry.Offset(px, py))
-                            }
-                        }
-
-                        // CONTROLES DE ZOOM EN MAPA (+ / -)
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(10.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color.White,
-                                shadowElevation = 4.dp
-                            ) {
-                                Column {
-                                    Box(
-                                        modifier = Modifier.size(30.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("+", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
-                                    }
-                                    HorizontalDivider(modifier = Modifier.width(30.dp))
-                                    Box(
-                                        modifier = Modifier.size(30.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("-", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Color.Black)
-                                    }
-                                }
-                            }
-                        }
-
-                        // WATERMARK LEAFLET
-                        Surface(
-                            shape = RoundedCornerShape(topStart = 6.dp),
-                            color = Color.White.copy(alpha = 0.9f),
-                            modifier = Modifier.align(Alignment.BottomEnd)
-                        ) {
-                            Text(
-                                "🗺️ Leaflet | OpenStreetMap | A Import Cargo",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.DarkGray,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             },
             confirmButton = {
