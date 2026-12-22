@@ -2484,6 +2484,7 @@ fun DeliveryCardItem(
             var showQualityDialog by remember { mutableStateOf(false) }
             var showPhotoZoomDialog by remember { mutableStateOf(false) }
             var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+            var showNotesDialog by remember { mutableStateOf(false) }
             var estadoPrendaQuality by remember { mutableStateOf("🟢 Conformes / Con Etiquetas") }
             var notesQuality by remember { mutableStateOf("") }
 
@@ -2554,6 +2555,33 @@ fun DeliveryCardItem(
                     dismissButton = {
                         TextButton(onClick = { showQualityDialog = false }) {
                             Text("Cancelar")
+                        }
+                    }
+                )
+            }
+
+            // DIÁLOGO PARA VER OBSERVACIONES DEL MANIFIESTO
+            if (showNotesDialog) {
+                AlertDialog(
+                    onDismissRequest = { showNotesDialog = false },
+                    title = { Text("📋 Observaciones del Manifiesto", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Guía: ${delivery.trackingCode} · ${delivery.tipoOperacion}", fontWeight = FontWeight.Bold, color = BrandPrimaryBlue)
+                            Text("Cliente: ${delivery.clientName} (DNI: ${delivery.dniCliente.ifBlank { "N/A" }})", style = MaterialTheme.typography.bodySmall)
+                            Text("Prenda / SKU: ${delivery.tipoPrenda} (${delivery.codigoPrenda.ifBlank { "SKU-N/A" }})", style = MaterialTheme.typography.bodySmall)
+                            HorizontalDivider()
+                            Text("Observaciones del Manifiesto / Registro:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = delivery.notes.ifBlank { "Sin observaciones registradas." },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.DarkGray
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = { showNotesDialog = false }) {
+                            Text("Cerrar")
                         }
                     }
                 )
@@ -2826,37 +2854,59 @@ fun DeliveryCardItem(
             }
 
             // FILA DE ACCIONES RÁPIDAS (SÓLO ICONOS CIRCULARES ELEGANTES Y LIMPIOS)
+            val isDevolucionItem = delivery.status == "Devolucion" || delivery.tipoOperacion != "Entrega Estándar"
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = {
-                        val phoneNum = if (delivery.phone.isNotBlank()) delivery.phone else "51999999999"
-                        val message = "Hola ${delivery.clientName}, le saluda el repartidor de A Import Cargo. Le notifico respecto a su pedido ${delivery.trackingCode}."
-                        val url = "https://api.whatsapp.com/send?phone=$phoneNum&text=${Uri.encode(message)}"
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        } catch (_: Exception) { }
-                    },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(Color(0xFF25D366), CircleShape)
-                ) {
-                    Icon(Icons.Default.QuestionAnswer, contentDescription = "WhatsApp", tint = Color.White, modifier = Modifier.size(20.dp))
-                }
-
-                val photosTakenCount = if (delivery.photoUrl.isBlank()) 0 else delivery.photoUrl.split("|||").filter { it.isNotBlank() }.size
-
-                if (photosTakenCount < 2) {
+                if (!isDevolucionItem) {
                     IconButton(
-                        onClick = { openCameraWithPermission() },
+                        onClick = {
+                            val phoneNum = if (delivery.phone.isNotBlank()) delivery.phone else "51999999999"
+                            val message = "Hola ${delivery.clientName}, le saluda el repartidor de A Import Cargo. Le notifico respecto a su pedido ${delivery.trackingCode}."
+                            val url = "https://api.whatsapp.com/send?phone=$phoneNum&text=${Uri.encode(message)}"
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            } catch (_: Exception) { }
+                        },
                         modifier = Modifier
                             .size(40.dp)
-                            .background(BrandPrimaryBlue, CircleShape)
+                            .background(Color(0xFF25D366), CircleShape)
                     ) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = "Tomar Foto", tint = Color.White, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.QuestionAnswer, contentDescription = "WhatsApp", tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+
+                    val photosTakenCount = if (delivery.photoUrl.isBlank()) 0 else delivery.photoUrl.split("|||").filter { it.isNotBlank() }.size
+
+                    if (photosTakenCount < 2) {
+                        IconButton(
+                            onClick = { openCameraWithPermission() },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(BrandPrimaryBlue, CircleShape)
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = "Tomar Foto", tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                } else {
+                    IconButton(
+                        onClick = { showQualityDialog = true },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(Color(0xFFE65100), CircleShape)
+                    ) {
+                        Icon(Icons.Default.Search, contentDescription = "Control Calidad Lupa", tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+
+                    IconButton(
+                        onClick = { showNotesDialog = true },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(Color(0xFF1E293B), CircleShape)
+                    ) {
+                        Icon(Icons.Default.Info, contentDescription = "Ver Observaciones", tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                 }
 
