@@ -713,7 +713,8 @@ fun CourierHomeScreen(
         d.tipoOperacion != "Reenvío Logística Inversa" && !d.trackingCode.startsWith("AIC-RE-")
     }
 
-    val isDevolucionUser = userRoleState.contains("devolucion", ignoreCase = true)
+    val isSupervisorUser = userRoleState.contains("supervisor", ignoreCase = true) || userRoleState.contains("admin", ignoreCase = true)
+    val isDevolucionUser = userRoleState.contains("devolucion", ignoreCase = true) || isSupervisorUser
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -1806,6 +1807,20 @@ fun ModuleDetailView(
     var isAscending by remember { mutableStateOf(true) }
     var barcodeSearchQuery by remember { mutableStateOf("") }
 
+    val calendar = remember { java.util.Calendar.getInstance() }
+    val datePickerDialog = remember {
+        android.app.DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                val formattedDate = String.format("%02d/%02d/%04d", dayOfMonth, month + 1, year)
+                selectedDateFilter = formattedDate
+            },
+            calendar.get(java.util.Calendar.YEAR),
+            calendar.get(java.util.Calendar.MONTH),
+            calendar.get(java.util.Calendar.DAY_OF_MONTH)
+        )
+    }
+
     val todayStr = remember { java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date()) }
     val dateFilterOptions = listOf(
         "Todas las Fechas (${deliveries.size} pedidos)",
@@ -2278,20 +2293,27 @@ fun ModuleDetailView(
         }
     }
 
-    // FILTRO POR DÍA / FECHA DE REGISTRO DE PEDIDOS
+    // FILTRO POR DÍA / FECHA CON CALENDARIO NATIVO
     item {
         ExposedDropdownMenuBox(
             expanded = expandedDateCombo,
-            onExpandedChange = { expandedDateCombo = !expandedDateCombo }
+            onExpandedChange = { datePickerDialog.show() }
         ) {
             OutlinedTextField(
                 value = selectedDateFilter,
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("📅 Filtrar por Día / Fecha de Registro") },
+                label = { Text("📅 Filtrar por Día / Fecha (Calendario)") },
                 leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = BrandPrimaryBlue) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDateCombo) },
-                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+                trailingIcon = {
+                    IconButton(onClick = { datePickerDialog.show() }) {
+                        Icon(Icons.Default.DateRange, contentDescription = "Abrir Calendario", tint = BrandPrimaryBlue)
+                    }
+                },
+                modifier = Modifier
+                    .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
+                    .fillMaxWidth()
+                    .clickable { datePickerDialog.show() },
                 shape = RoundedCornerShape(12.dp)
             )
             ExposedDropdownMenu(
@@ -2302,7 +2324,11 @@ fun ModuleDetailView(
                     DropdownMenuItem(
                         text = { Text(dateOpt, fontWeight = FontWeight.Bold) },
                         onClick = {
-                            selectedDateFilter = dateOpt
+                            if (dateOpt.startsWith("Hoy") || dateOpt.startsWith("Ayer") || dateOpt.startsWith("Esta")) {
+                                datePickerDialog.show()
+                            } else {
+                                selectedDateFilter = dateOpt
+                            }
                             expandedDateCombo = false
                         }
                     )
