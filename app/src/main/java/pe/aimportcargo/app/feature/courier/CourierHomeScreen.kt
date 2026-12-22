@@ -1748,36 +1748,32 @@ fun CourierTopMapView(deliveries: List<Delivery>, onMapClick: (() -> Unit)? = nu
             .fillMaxWidth()
             .clickable { onMapClick?.invoke() },
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .background(BrandPrimaryBlue.copy(alpha = 0.12f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandPrimaryBlue, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandPrimaryBlue, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🗺️ Mapa GPS de Ruta & Distribución", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                    Text("Toca para abrir el mapa con todos los puntos del Excel", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    Text("🗺️ Abrir Mapa GPS de Pedidos (${deliveries.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Toca para abrir mapa interactivo con puntos del Excel", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }
             }
-            Surface(shape = RoundedCornerShape(6.dp), color = BrandPrimaryBlue.copy(alpha = 0.12f)) {
-                Text("🔴 Live GPS", color = BrandPrimaryBlue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-            }
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = BrandPrimaryBlue)
         }
     }
 }
@@ -2014,7 +2010,7 @@ fun ModuleDetailView(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(300.dp)
+                        .height(320.dp)
                         .clip(RoundedCornerShape(12.dp))
                 ) {
                     AndroidView(
@@ -2022,6 +2018,10 @@ fun ModuleDetailView(
                             WebView(ctx).apply {
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
+                                settings.databaseEnabled = true
+                                settings.allowFileAccess = true
+                                settings.loadWithOverviewMode = true
+                                settings.useWideViewPort = true
                                 webViewClient = WebViewClient()
                                 loadDataWithBaseURL("https://tile.openstreetmap.org", htmlLeafletMap, "text/html", "utf-8", null)
                             }
@@ -2031,8 +2031,32 @@ fun ModuleDetailView(
                 }
             },
             confirmButton = {
-                Button(onClick = { showFullMapDialog = false }) {
-                    Text("Cerrar Mapa")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            val firstDev = deliveries.firstOrNull()
+                            val destAddr = firstDev?.let { Uri.encode("${it.address}, ${it.district}") } ?: Uri.encode("Lima, Peru")
+                            val gmmIntentUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$destAddr")
+                            val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri).apply {
+                                setPackage("com.google.android.apps.maps")
+                            }
+                            try {
+                                context.startActivity(mapIntent)
+                            } catch (_: Exception) {
+                                val browserIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+                                context.startActivity(browserIntent)
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandPrimaryBlue)
+                    ) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Google Maps", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    }
+
+                    Button(onClick = { showFullMapDialog = false }) {
+                        Text("Cerrar")
+                    }
                 }
             }
         )
