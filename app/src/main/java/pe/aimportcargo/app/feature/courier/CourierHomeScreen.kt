@@ -702,7 +702,15 @@ fun CourierHomeScreen(
     val returnList = deliveries.filter {
         it.status != "Entregado" &&
         it.tipoOperacion != "Entrega Estándar" &&
-        (it.status == "Devolucion" || it.tipoOperacion == "Devolución" || it.tipoOperacion == "Canje" || it.tipoOperacion == "Cambio")
+        (it.status == "Devolucion" || it.tipoOperacion == "Devolución" || it.tipoOperacion == "Reenvío Logística Inversa" || it.trackingCode.startsWith("AIC-RE-"))
+    }
+    val reverseList = deliveries.filter {
+        it.tipoOperacion == "Canje" ||
+        it.tipoOperacion == "Cambio" ||
+        it.tipoOperacion == "Devolución" ||
+        it.status == "Devolucion"
+    }.filter { d ->
+        d.tipoOperacion != "Reenvío Logística Inversa" && !d.trackingCode.startsWith("AIC-RE-")
     }
 
     val isDevolucionUser = userRoleState.contains("devolucion", ignoreCase = true)
@@ -999,6 +1007,7 @@ fun CourierHomeScreen(
                             failedCount = failedList.size,
                             inRouteCount = inRouteList.size,
                             returnCount = returnList.size,
+                            reverseCount = reverseList.size,
                             userRole = userRoleState,
                             onOpenModule = { module ->
                                 activeModule = module
@@ -1415,6 +1424,7 @@ fun CourierDashboardView(
     failedCount: Int,
     inRouteCount: Int,
     returnCount: Int,
+    reverseCount: Int = 0,
     userRole: String = "REPARTIDOR",
     onOpenModule: (String) -> Unit
 ) {
@@ -1502,7 +1512,7 @@ fun CourierDashboardView(
             ) {
                 DashboardModuleCard(
                     title = "Logística Inversa",
-                    badgeCount = returnCount,
+                    badgeCount = reverseCount,
                     icon = Icons.Default.Inventory2,
                     iconColor = Color(0xFFE65100),
                     modifier = Modifier.fillMaxWidth(0.5f),
@@ -1572,7 +1582,7 @@ fun CourierDashboardView(
 
                 DashboardModuleCard(
                     title = "Logística Inversa",
-                    badgeCount = returnCount,
+                    badgeCount = reverseCount,
                     icon = Icons.Default.Inventory2,
                     iconColor = Color(0xFFE65100),
                     modifier = Modifier.weight(1f),
@@ -3689,6 +3699,8 @@ fun CourierReverseLogisticsView(
         it.tipoOperacion == "Devolución" ||
         it.status == "Devolucion"
     }.filter { d ->
+        d.tipoOperacion != "Reenvío Logística Inversa" && !d.trackingCode.startsWith("AIC-RE-")
+    }.filter { d ->
         d.trackingCode.contains(searchQuery, ignoreCase = true) ||
         d.clientName.contains(searchQuery, ignoreCase = true) ||
         d.district.contains(searchQuery, ignoreCase = true)
@@ -3862,10 +3874,10 @@ fun CourierReverseLogisticsView(
                                 "region" to d.region,
                                 "originAddress" to "Almacén Central (Av. Argentina 1450, Lima)",
                                 "block" to d.block,
-                                "status" to "En Ruta",
+                                "status" to "Devolucion",
                                 "photoUrl" to "",
                                 "notes" to "Reenvío Logística Inversa de ${d.trackingCode}. $reDispatchNotes",
-                                "tipoOperacion" to "Cambio",
+                                "tipoOperacion" to "Reenvío Logística Inversa",
                                 "dniCliente" to d.dniCliente,
                                 "codigoPrenda" to d.codigoPrenda,
                                 "tipoPrenda" to d.tipoPrenda,
